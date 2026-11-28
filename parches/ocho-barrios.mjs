@@ -35,3 +35,18 @@ patch("lib/content.mjs", '"Alto Alberdi":', [
    '  ]);\n' +
    '  add("¿Qué significa «Verificada por Martín»?", ['],
 ]);
+
+// Texto de la portada: aclara que se revisan solo los mejores barrios para invertir.
+{
+  const f = "api/render.js", s = readFileSync(f, "utf8");
+  const de = "Cada mañana reviso los portales y te muestro", a = "Cada mañana reviso los portales en los mejores barrios para invertir en Córdoba y te muestro";
+  if (s.includes(a)) console.log(f + ": la portada ya tenía el texto");
+  else {
+    const c = s.split(de).length - 1;
+    if (c < 1) { console.error(f + ": no encontré el texto de la portada:\n" + de); process.exit(1); }
+    writeFileSync(f, s.split(de).join(a));
+    const chk = spawnSync(process.execPath, ["--check", f], { stdio: "inherit" });
+    if (chk.status !== 0) { console.error(f + ": error de sintaxis después del parche"); process.exit(1); }
+    console.log(f + ": texto de portada aplicado (" + c + ")");
+  }
+}
