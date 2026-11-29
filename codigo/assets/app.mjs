@@ -1,6 +1,6 @@
 // Interacción en el navegador. El HTML ya llega armado (y filtrado según la URL) desde el servidor;
 // esto refiltra sin recargar, pagina, guarda los filtros en la URL y simula la renta.
-import { fmtUSD, fmtPct, rentaDe, renta, netaDe, neta, waAlerta, filtered, emptyMsg, barrioOptions, propPath, propURL,
+import { fmtUSD, fmtNum, fmtPct, rentaDe, renta, netaDe, neta, waAlerta, filtered, emptyMsg, barrioOptions, propPath, propURL,
   PAGE, listHTML, filterSummary, activeFilters, resultadosTxt, stateFromParams, paramsFromState,
   esc, WA_SVG, COPY_SVG, MAX_CONSULTA, waConsulta, pickBtn, codeBtn } from "./core.mjs";
 
@@ -186,16 +186,40 @@ function init(data) {
 
   // Alertas: arma el mensaje de WhatsApp con lo elegido; exige aceptar el contacto.
   const al = $("alerta");
+  const alNum = (id) => Number((($(id) && $(id).value) || "").replace(/\D/g, "")) || null;
+  const alLeer = () => ({
+    tipo: ($("al-tipo") && $("al-tipo").value) || null,
+    barrios: [...document.querySelectorAll('#alerta input[name="al-b"]:checked')].map((i) => i.value),
+    dorms: [...document.querySelectorAll('#alerta input[name="al-d"]:checked')].map((i) => Number(i.value)),
+    min: alNum("al-min"), max: alNum("al-max"),
+  });
+  // Completa el formulario de alertas (desde la ficha o desde los filtros de la lista).
+  const alSet = (c) => {
+    if (!al) return;
+    if ($("al-tipo")) $("al-tipo").value = c.tipo || "";
+    document.querySelectorAll('#alerta input[name="al-b"]').forEach((i) => { i.checked = (c.barrios || []).includes(i.value); });
+    document.querySelectorAll('#alerta input[name="al-d"]').forEach((i) => { i.checked = (c.dorms || []).map(String).includes(i.value); });
+    if ($("al-min")) $("al-min").value = c.min ? fmtNum(c.min) : "";
+    if ($("al-max")) $("al-max").value = c.max ? fmtNum(c.max) : "";
+  };
+  let alUpd = () => {};
   if (al) {
     const btn = $("alerta-wa"), ok = $("al-ok"), err = $("al-err");
-    const upd = () => {
-      const pres = Number(($("al-pres").value || "").replace(/\D/g, "")) || null;
-      btn.href = waAlerta({ barrio: $("al-barrio").value, tipo: $("al-tipo").value, presupuesto: pres });
+    alUpd = () => {
+      const c = alLeer();
+      if ($("al-dorms-f")) $("al-dorms-f").hidden = c.tipo === "terreno";
+      btn.href = waAlerta(c);
       btn.setAttribute("aria-disabled", String(!ok.checked));
       if (ok.checked) err.hidden = true;
     };
-    al.addEventListener("input", upd); al.addEventListener("change", upd); upd();
+    al.addEventListener("input", alUpd); al.addEventListener("change", alUpd);
     btn.addEventListener("click", (e) => { if (!ok.checked) { e.preventDefault(); err.hidden = false; ok.focus(); } });
+    const u = new URLSearchParams(location.search);
+    if (u.get("al") === "1") {
+      alSet({ tipo: u.get("al_t") || "", barrios: u.get("al_b") ? u.get("al_b").split(",") : [], dorms: u.get("al_d") ? u.get("al_d").split(",") : [], min: Number(u.get("al_min")) || null, max: Number(u.get("al_max")) || null });
+      setTimeout(() => al.scrollIntoView({ block: "start" }), 60);
+    }
+    alUpd();
   }
 
   // Simulador y "copiar link": funcionan en la lista y en la ficha.
@@ -346,6 +370,17 @@ function init(data) {
   on("f-refac", "change", change((e) => { state.soloRefac = e.target.checked; }));
   on("f-amob", "change", change((e) => { state.soloAmob = e.target.checked; }));
   on("f-ingreso", "change", change((e) => { state.ingreso = Number(e.target.value) || null; }));
+  // "Avisame cuando entren propiedades como estas": pasa los filtros de la lista al formulario de alertas.
+  on("al-like", "click", (e) => {
+    if (!al) return;
+    e.preventDefault();
+    const dorm = state.tipo === "terreno" || state.dorm === "" || state.dorm == null ? [] : [Number(state.dorm)];
+    alSet({ tipo: state.tipo || "", barrios: state.barrio ? [state.barrio] : alLeer().barrios, dorms: dorm, min: null, max: state.hasta || null });
+    alUpd();
+    al.scrollIntoView({ behavior: "smooth", block: "start" });
+    const t = $("al-ok"); if (t) setTimeout(() => t.focus({ preventScroll: true }), 400);
+  });
+
   let qt;
   on("f-q", "input", (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value.trim().slice(0, 60); limit = PAGE; render(); }, 220); });
   on("f-q", "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(qt); state.q = e.target.value.trim().slice(0, 60); limit = PAGE; render(); if (mobile()) sheet(false); } });

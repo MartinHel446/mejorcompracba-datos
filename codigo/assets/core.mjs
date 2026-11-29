@@ -99,9 +99,26 @@ export function waConsulta(list) {
   return `https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
 }
 
-export function waAlerta({ barrio, tipo, presupuesto } = {}) {
-  const que = tipo ? TIPOS[tipo].toLowerCase() : "propiedades";
-  const txt = `Hola Martín, quiero que me avises cuando entre una oportunidad: ${que}${barrio ? " en " + barrio : " en Córdoba Capital"}${presupuesto ? `, hasta ${fmtUSD(presupuesto)}` : ""}. Acepto que me contactes por WhatsApp con oportunidades y puedo pedir la baja cuando quiera.`;
+// Alerta: tipo, varios barrios, dormitorios (0-3, 3 = "3 o más") y presupuesto mínimo/máximo.
+// El mensaje termina con una línea #ALERTA que el panel de Martín lee para cargar la alerta sin tipear.
+// Acepta también el formato viejo ({ barrio, presupuesto }).
+export function alertaCriterio(o = {}) {
+  const tipo = TIPOS[o.tipo] ? o.tipo : null;
+  const barrios = [...new Set((o.barrios || (o.barrio ? [o.barrio] : [])).filter(Boolean))];
+  const dorms = tipo === "terreno" ? [] : [...new Set((o.dorms || []).map(Number).filter((n) => [0, 1, 2, 3].includes(n)))].sort((a, b) => a - b);
+  let min = Number(o.min) > 0 ? Math.round(Number(o.min)) : null, max = Number(o.max || o.presupuesto) > 0 ? Math.round(Number(o.max || o.presupuesto)) : null;
+  if (min && max && min > max) [min, max] = [max, min];
+  return { tipo, barrios, dorms, min, max };
+}
+export const alertaCodigo = (c) => `#ALERTA tipo=${c.tipo || ""};barrios=${c.barrios.join(",")};dorms=${c.dorms.join(",")};min=${c.min || ""};max=${c.max || ""}`;
+const DORM_AL = { 0: "monoambiente", 1: "1 dormitorio", 2: "2 dormitorios", 3: "3 o más dormitorios" };
+const listaO = (a, y) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + ` ${y} ` + a[a.length - 1];
+export function waAlerta(o = {}) {
+  const c = alertaCriterio(o);
+  const que = (c.tipo ? TIPOS[c.tipo].toLowerCase() : "propiedades") + (c.dorms.length ? ` (${listaO(c.dorms.map((d) => DORM_AL[d]), "o")})` : "");
+  const donde = c.barrios.length ? " en " + listaO(c.barrios, "o") : " en Córdoba Capital";
+  const precio = c.min && c.max ? `, de ${fmtUSD(c.min)} a ${fmtUSD(c.max)}` : c.max ? `, hasta ${fmtUSD(c.max)}` : c.min ? `, desde ${fmtUSD(c.min)}` : "";
+  const txt = `Hola Martín, quiero que me avises cuando entre una oportunidad: ${que}${donde}${precio}. Acepto que me contactes por WhatsApp con oportunidades y puedo pedir la baja cuando quiera.\n\n${alertaCodigo(c)}`;
   return `https://wa.me/${WA}?text=${encodeURIComponent(txt)}`;
 }
 

@@ -121,7 +121,7 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
 function listBlock(all, st, ctx, empty) {
   const list = C.filtered(all, st, ctx);
   const { cards, more } = C.listHTML(list, C.PAGE, ctx, empty && !C.activeFilters(st).length ? empty : C.emptyMsg(st, all.length));
-  return { n: list.length, html: `<div class="list" id="list">${cards}</div>\n    <div class="more-wrap" id="more-wrap">${more}</div>` };
+  return { n: list.length, html: `<div class="list" id="list">${cards}</div>\n    <div class="more-wrap" id="more-wrap">${more}</div>\n    <div class="al-like-wrap"><a class="al-like" id="al-like" href="#alerta">${BELL}Avisame cuando entren propiedades como estas</a></div>` };
 }
 
 function barriosPills(all, actual) {
@@ -162,6 +162,7 @@ function offerSection() {
 
 function alertaBlock(barrio, tipo) {
   const opts = (sel, arr) => arr.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`).join("");
+  const pill = (name, v, t, on) => `<label class="al-pill"><input type="checkbox" name="${name}" value="${esc(v)}"${on ? " checked" : ""}><span>${esc(t)}</span></label>`;
   return `<section class="alerta" id="alerta" aria-labelledby="h-alerta">
     <div>
       <h2 id="h-alerta">¿No encontraste lo que buscabas?</h2>
@@ -170,15 +171,26 @@ function alertaBlock(barrio, tipo) {
     <div class="alerta-box">
       <div class="al-grid">
         <div class="field"><label for="al-tipo">Tipo</label><select id="al-tipo">${opts(tipo || "", [["", "Cualquiera"], ["depto", "Departamento"], ["casa", "Casa"], ["terreno", "Terreno"]])}</select></div>
-        <div class="field"><label for="al-barrio">Barrio</label><select id="al-barrio">${opts(barrio || "", [["", "Cualquiera"], ...BARRIOS.map((b) => [b, b])])}</select></div>
-        <div class="field"><label for="al-pres">Presupuesto máximo (USD)</label><input id="al-pres" inputmode="numeric" placeholder="Opcional"></div>
+        <div class="field"><label for="al-min">Presupuesto desde (USD)</label><input id="al-min" inputmode="numeric" placeholder="Opcional"></div>
+        <div class="field"><label for="al-max">Presupuesto hasta (USD)</label><input id="al-max" inputmode="numeric" placeholder="Opcional"></div>
       </div>
+      <fieldset class="al-fs"><legend>Barrios <span>· podés marcar varios; sin marcar = cualquiera</span></legend><div class="al-pills">${BARRIOS.map((b) => pill("al-b", b, b, b === barrio)).join("")}</div></fieldset>
+      <fieldset class="al-fs" id="al-dorms-f"${tipo === "terreno" ? " hidden" : ""}><legend>Dormitorios <span>· sin marcar = cualquiera</span></legend><div class="al-pills">${[[0, "Monoambiente"], [1, "1"], [2, "2"], [3, "3 o más"]].map(([v, t]) => pill("al-d", v, t, false)).join("")}</div></fieldset>
       <label class="check" for="al-ok"><input type="checkbox" id="al-ok"> Acepto que Martín Helmbrecht me contacte por WhatsApp con oportunidades. Puedo pedir la baja cuando quiera.</label>
       <p class="al-err" id="al-err" hidden>Para recibir avisos tenés que aceptar que te contacte por WhatsApp.</p>
-      <a class="btn-wa" id="alerta-wa" href="${esc(C.waAlerta({ barrio, tipo }))}" target="_blank" rel="noopener">${C.WA_SVG}Avisame por WhatsApp</a>
+      <a class="btn-wa" id="alerta-wa" href="${esc(C.waAlerta({ barrios: barrio ? [barrio] : [], tipo }))}" target="_blank" rel="noopener">${C.WA_SVG}Avisame por WhatsApp</a>
     </div>
   </section>`;
 }
+
+// Link desde la ficha: abre el bloque de alertas de su barrio ya completado (mismo tipo, dormitorios y ±15% del precio).
+function alertaURL(p) {
+  const q = new URLSearchParams({ al: "1", al_t: p.tipo, al_b: p.barrio });
+  if (p.tipo !== "terreno" && p.dorm != null) q.set("al_d", String(Math.min(Number(p.dorm), 3)));
+  if (p.precio) { q.set("al_min", String(Math.round(p.precio * 0.85 / 1000) * 1000)); q.set("al_max", String(Math.round(p.precio * 1.15 / 1000) * 1000)); }
+  return (C.esBarrio(p.barrio) ? C.barrioPath(p.barrio) : "/") + "?" + q.toString() + "#alerta";
+}
+const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
 
 // Bloque "Verificadas por Martín" arriba de la lista, con acceso rápido al filtro.
 function verifBlock(all, ctx) {
@@ -491,6 +503,7 @@ function ficha(d, ctx, p) {
         <a class="btn-wa" href="${esc(C.waProp(p))}" target="_blank" rel="noopener">${C.WA_SVG} Consultar esta propiedad</a>
         <span class="hint">Fotos, ubicación exacta y visita: te respondo personalmente · ${C.TEL}</span>
       </div>
+      <a class="al-like" href="${esc(alertaURL(p))}">${BELL}Avisame de propiedades como esta</a>
       <div class="links"><button type="button" data-copy="${esc(p.id)}">Copiar link de esta propiedad</button><span class="code">Código <b>${esc(p.id.toUpperCase())}</b></span></div>
     </div>
     ${advisor()}
