@@ -8,6 +8,9 @@ for f in api/render.js assets/core.mjs assets/app.mjs lib/content.mjs lib/css.mj
   curl -fsSL "$B/codigo/$f" -o "$f"
   case "$f" in *.js|*.mjs) node --check "$f" ;; esac
 done
+# Rentabilidad y precio del m² por barrio (página /precios-por-barrio): barrios.json -> lib/barrios-datos.mjs
+curl -fsSL "$B/barrios.json" -o /tmp/barrios.json
+node -e 'const fs=require("fs");const d=JSON.parse(fs.readFileSync("/tmp/barrios.json","utf8"));if(!Array.isArray(d.barrios)||!d.barrios.length){console.error("barrios.json sin barrios");process.exit(1)}fs.writeFileSync("lib/barrios-datos.mjs","export default "+JSON.stringify(d)+";\n")'
 curl -fsSL "$B/parches/filtro-ingreso.mjs" -o /tmp/filtro-ingreso.mjs
 node /tmp/filtro-ingreso.mjs
 curl -fsSL "$B/parches/ocho-barrios.mjs" -o /tmp/ocho-barrios.mjs

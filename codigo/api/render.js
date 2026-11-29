@@ -4,6 +4,8 @@ import fs from "node:fs";
 import CSS from "../lib/css.mjs";
 import * as C from "../assets/core.mjs";
 import { introBarrio, introTipo, faqs, refsBarrio } from "../lib/content.mjs";
+// Rentabilidad y precio del m² por barrio: build.sh lo genera a partir de barrios.json del repo de datos.
+import BXB from "../lib/barrios-datos.mjs";
 
 const { SITE, TIPOS, TIPO_SLUG, SLUG_TIPO, BARRIOS, esc } = C;
 const BRAND = "Mejor Compra Córdoba";
@@ -29,7 +31,7 @@ const LOGO_SVG = '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path 
 function nav() {
   return `<nav class="nav" aria-label="Principal">
   <a class="logo" href="/" aria-label="${BRAND}, inicio"><span class="mk">${LOGO_SVG}</span><span class="wm"><b>Mejor Compra</b><span>Córdoba</span></span><span class="tag">Mismo barrio. Mejor precio.</span></a>
-  <div class="nav-r"><a class="nav-link" href="/metodologia">Cómo elijo las propiedades</a>
+  <div class="nav-r"><a class="nav-link" href="/precios-por-barrio">Precios por barrio</a><a class="nav-link" href="/metodologia">Cómo elijo las propiedades</a>
   <a class="btn-wa" id="nav-wa" href="${esc(C.waGeneral())}" target="_blank" rel="noopener">${C.WA_SVG}Hablemos</a></div>
 </nav>`;
 }
@@ -38,7 +40,7 @@ function footer(all) {
   const links = BARRIOS.map((b) => `<a href="${C.barrioPath(b)}">${esc(b)}</a>`).join(" · ");
   return `<footer>
     <div>
-      <p><b>${BRAND}</b> detecta propiedades publicadas por debajo de su referencia de barrio y estima su rentabilidad de alquiler. <a href="/metodologia">Ver la metodología completa</a>. ¿Tenés una oportunidad? <a href="/#ofrecer">Ofrecémela</a>.</p>
+      <p><b>${BRAND}</b> detecta propiedades publicadas por debajo de su referencia de barrio y estima su rentabilidad de alquiler. <a href="/metodologia">Ver la metodología completa</a> y la <a href="/precios-por-barrio">rentabilidad y el precio del m² por barrio</a>. ¿Tenés una oportunidad? <a href="/#ofrecer">Ofrecémela</a>.</p>
       <p>Oportunidades por barrio: ${links}.</p>
       <p>Son precios publicados en portales y pueden cambiar. No es una tasación ni una recomendación de inversión.</p>
     </div>
@@ -632,6 +634,129 @@ function metodologia(d, ctx) {
   });
 }
 
+// ---------- Rentabilidad y precio del m² por barrio ----------
+// Datos en lib/barrios-datos.mjs (de barrios.json): por barrio, rentabilidad bruta (Zonaprop), m² de deptos (Mudafy) y m² general (Roomix).
+const MESES = ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sep.", "oct.", "nov.", "dic."];
+function preciosBarrio(d, ctx) {
+  const X = BXB || {}, F = X.fuentes || {}, city = X.ciudad || {};
+  const L = (X.barrios || []).filter((b) => b && b.barrio);
+  const path = "/precios-por-barrio";
+  const trail = [{ name: "Inicio", path: "/" }, { name: "Rentabilidad y precio del m² por barrio", path }];
+  const [yy, mm, dd] = String(X.actualizado || "").split("-");
+  const mes = mm ? `${MESES[Number(mm) - 1]} ${yy}` : "";
+  const fecha = dd ? `${dd}/${mm}/${yy}` : "—";
+  const neta = (r) => r == null ? null : r * C.FACTOR_NETO;
+  const pct = (v) => v == null ? "—" : C.fmtPct(v);
+  const usd = (v) => v ? C.fmtUSD(v) : "—";
+  const lista = (a) => a.join(", ").replace(/, ([^,]+)$/, " y $1");
+  const conR = L.filter((b) => b.renta != null).sort((a, b) => b.renta - a.renta);
+  const conV = L.filter((b) => b.ventaDeptos != null).sort((a, b) => b.ventaDeptos - a.ventaDeptos);
+  const rows = L.slice().sort((a, b) => (b.renta ?? -1) - (a.renta ?? -1) || (b.ventaDeptos ?? b.ventaGeneral ?? 0) - (a.ventaDeptos ?? a.ventaGeneral ?? 0) || a.barrio.localeCompare(b.barrio, "es"));
+  const tr = rows.map((b) => {
+    const op = C.esBarrio(b.barrio) ? `<a class="rb-op" href="${C.barrioPath(b.barrio)}">Ver oportunidades</a>` : "";
+    return `<tr data-n="${esc(C.norm(b.barrio))}"><th scope="row">${esc(b.barrio)}${op}</th>` +
+      `<td data-v="${b.renta ?? ""}">${pct(b.renta)}</td><td data-v="${neta(b.renta) ?? ""}">${pct(neta(b.renta))}</td>` +
+      `<td data-v="${b.ventaDeptos ?? ""}">${usd(b.ventaDeptos)}</td><td data-v="${b.ventaGeneral ?? ""}">${usd(b.ventaGeneral)}</td></tr>`;
+  }).join("\n        ");
+  const nom = (a) => a.map((b) => b.barrio);
+  const top = conR.slice(0, 3), low = conR.slice(-3).reverse();
+  const caros = conV.slice(0, 3), baratos = conV.slice(-3).reverse();
+  const desc = `Rentabilidad del alquiler y precio medio del m² de venta en ${L.length} barrios de Córdoba Capital${mes ? ` (${mes})` : ""}: ` +
+    (top.length ? `los que más rinden son ${lista(top.map((b) => `${b.barrio} (${pct(b.renta)})`))}.` : "datos de Zonaprop, Mudafy y Roomix.");
+  const sort = `(function () {
+    var t = document.getElementById("rb-t"), q = document.getElementById("rb-q"), n = document.getElementById("rb-n");
+    if (!t) return;
+    var body = t.tBodies[0], rows = [].slice.call(body.rows), ths = [].slice.call(t.tHead.rows[0].cells), cur = { k: 1, dir: -1 };
+    function val(r, k) { if (k === 0) return r.dataset.n; var v = r.cells[k].dataset.v; return v === "" ? null : Number(v); }
+    function sort(k) {
+      cur.dir = cur.k === k ? -cur.dir : (k === 0 ? 1 : -1); cur.k = k;
+      rows.sort(function (a, b) { var x = val(a, k), y = val(b, k); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * cur.dir; });
+      rows.forEach(function (r) { body.appendChild(r); });
+      ths.forEach(function (h, i) { h.setAttribute("aria-sort", i === k ? (cur.dir > 0 ? "ascending" : "descending") : "none"); });
+    }
+    ths.forEach(function (h, i) { var b = h.querySelector("button"); if (b) b.addEventListener("click", function () { sort(i); }); });
+    if (q) q.addEventListener("input", function () {
+      var s = q.value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim(), c = 0;
+      rows.forEach(function (r) { var ok = !s || r.dataset.n.indexOf(s) >= 0; r.hidden = !ok; if (ok) c++; });
+      if (n) n.textContent = c === 1 ? "1 barrio" : c + " barrios";
+    });
+  })();`;
+  const th = (i, txt, sub) => `<th scope="col"${i === 1 ? ' aria-sort="descending"' : ' aria-sort="none"'}><button type="button">${txt}${sub ? `<span>${sub}</span>` : ""}</button></th>`;
+  const main = `
+  ${crumbs(trail)}
+  <section class="method-sec" style="margin-top:22px" aria-labelledby="h-rb">
+    <div class="eyebrow"><span class="live">Actualizado <b>${esc(fecha)}</b></span><span>Córdoba Capital</span><span>${L.length} barrios</span></div>
+    <h1 id="h-rb">Rentabilidad y precio del m² por barrio en Córdoba</h1>
+    <p class="method-intro">Cuánto rinde alquilar un departamento y cuánto se pide por metro cuadrado en cada barrio de Córdoba Capital, con los últimos datos públicos de Zonaprop, Mudafy y Roomix. Sirve para comparar zonas antes de buscar una oportunidad.</p>
+    <div class="m-grid">
+      <div class="m-item">
+        <h2 class="h3">Córdoba Capital</h2>
+        <p>${city.renta ? `Rentabilidad bruta promedio de un departamento: <b>${pct(city.renta)}</b> anual (unos ${pct(neta(city.renta))} neto).` : ""} ${city.ventaDeptos ? `Precio medio publicado de departamentos: <b>${usd(city.ventaDeptos)}/m²</b>.` : ""}</p>
+        <p class="k">En general, los barrios con el m² más bajo y buena demanda de alquiler rinden más; los más caros rinden menos pero suelen valorizarse más.</p>
+      </div>
+      <div class="m-item">
+        <h2 class="h3">Dónde rinde más y dónde menos</h2>
+        ${top.length ? `<p>Mayor rentabilidad bruta: ${esc(lista(top.map((b) => `${b.barrio} (${pct(b.renta)})`)))}.</p>` : ""}
+        ${low.length ? `<p>Menor: ${esc(lista(low.map((b) => `${b.barrio} (${pct(b.renta)})`)))}.</p>` : ""}
+        ${caros.length ? `<p>m² de departamentos más caro: ${esc(lista(caros.map((b) => `${b.barrio} (${usd(b.ventaDeptos)})`)))}. Más accesible: ${esc(lista(baratos.map((b) => `${b.barrio} (${usd(b.ventaDeptos)})`)))}.</p>` : ""}
+      </div>
+    </div>
+  </section>
+
+  <section class="method-sec" style="margin-top:28px" aria-labelledby="h-rbt">
+    <div class="section-h"><h2 id="h-rbt">Barrio por barrio</h2></div>
+    <div class="rb-tools"><label for="rb-q" class="sr">Buscar barrio</label><input id="rb-q" type="search" placeholder="Buscar barrio" autocomplete="off"><span class="rb-n" id="rb-n" aria-live="polite">${L.length} barrios</span><span class="rb-n">Tocá una columna para ordenar.</span></div>
+    <div class="rb-wrap">
+      <table class="rb-table" id="rb-t">
+        <caption class="sr">Rentabilidad bruta y neta estimada del alquiler de departamentos y precio medio del m² de venta por barrio de Córdoba Capital</caption>
+        <thead><tr>${th(0, "Barrio")}${th(1, "Rentabilidad bruta", "alquiler deptos")}${th(2, "Renta neta est.", "−vacancia y admin.")}${th(3, "m² deptos", "venta, Mudafy")}${th(4, "m² general", "venta, Roomix")}</tr></thead>
+        <tbody>
+        ${tr}
+        </tbody>
+      </table>
+    </div>
+    <p class="rb-note">“—” = la fuente no publica ese dato para el barrio.</p>
+  </section>
+
+  <section class="method-sec" style="margin-top:28px" aria-labelledby="h-rbc">
+    <div class="m-grid">
+      <div class="m-item">
+        <h2 class="h3" id="h-rbc">Cómo leer la tabla</h2>
+        <ul>
+          <li><b>Rentabilidad bruta:</b> alquiler anual de un departamento dividido su precio de venta, antes de gastos.</li>
+          <li><b>Renta neta estimada:</b> la bruta menos 1 mes de vacancia por año y 8% de administración. No descuenta impuestos.</li>
+          <li><b>m² deptos:</b> mediana del precio por m² publicado de departamentos en venta.</li>
+          <li><b>m² general:</b> precio por m² de venta de todas las propiedades del barrio (casas incluidas). Mide distinto que la columna de deptos, así que pueden no coincidir.</li>
+        </ul>
+        <p class="k">Son precios publicados en portales, no de cierre, y pueden cambiar. No es una tasación ni una recomendación de inversión.</p>
+      </div>
+      <div class="m-item">
+        <h2 class="h3">Fuentes</h2>
+        <ul>
+          ${F.renta ? `<li>Rentabilidad: ${esc(F.renta)}.</li>` : ""}
+          ${F.ventaDeptos ? `<li>m² deptos: ${esc(F.ventaDeptos)}.</li>` : ""}
+          ${F.ventaGeneral ? `<li>m² general: ${esc(F.ventaGeneral)}.</li>` : ""}
+        </ul>
+        <p>¿Buscás en un barrio puntual? Te aviso cuando entre una propiedad por debajo de su precio.</p>
+        <a class="btn-wa" href="${esc(C.waGeneral())}" target="_blank" rel="noopener">${C.WA_SVG}Escribime por WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="barrios-sec" aria-labelledby="h-bar">
+    <div class="section-h"><h2 id="h-bar">Oportunidades por barrio</h2></div>
+    <div class="barrios">
+      <a class="pill" href="/">Todas las oportunidades <span class="n">${items(d).length}</span></a>
+      ${barriosPills(items(d))}
+    </div>
+  </section>
+  <script>${sort}</script>`;
+  return layout({
+    path, title: `Rentabilidad y precio del m² por barrio en Córdoba${mes ? ` (${mes})` : ""} | ${BRAND}`,
+    desc, jsonld: [crumbsLD(trail)], main, data: null,
+  });
+}
+
 function notFound(d, ctx) {
   const all = items(d);
   const main = `
@@ -652,7 +777,7 @@ function notFound(d, ctx) {
 function sitemap(d, ctx) {
   const all = items(d);
   const lastmod = ctx.hoyISO || new Date().toISOString().slice(0, 10);
-  const urls = [{ loc: "/", pr: "1.0" }, { loc: "/metodologia", pr: "0.5" }];
+  const urls = [{ loc: "/", pr: "1.0" }, { loc: "/metodologia", pr: "0.5" }, { loc: "/precios-por-barrio", pr: "0.7" }];
   for (const b of BARRIOS) {
     urls.push({ loc: C.barrioPath(b), pr: "0.9" });
     for (const t of Object.keys(TIPOS)) if (all.some((p) => p.barrio === b && p.tipo === t)) urls.push({ loc: C.tipoPath(b, t), pr: "0.8" });
@@ -678,6 +803,7 @@ export function route(rawPath, q) {
   if (!parts.length) return html(home(d, ctx, q));
   if (path === "sitemap.xml") return new Response(sitemap(d, ctx), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": HTML_CACHE } });
   if (path === "metodologia" ) return html(metodologia(d, ctx));
+  if (path === "precios-por-barrio") return html(preciosBarrio(d, ctx));
   if (path === "index.html") return redirect("/");
 
   if (parts[0] === "propiedad" && parts.length === 2) {

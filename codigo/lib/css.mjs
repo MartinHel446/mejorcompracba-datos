@@ -516,4 +516,24 @@ a.top-card { color: inherit; text-decoration: none; }
 .f-mapa .mapa { height: 260px; border-radius: 16px; overflow: hidden; background: var(--surface); position: relative; z-index: 0; }
 .f-mapa .k { margin: 0; font-size: 13px; color: var(--muted); }
 @media (max-width: 680px) { .f-mapa .mapa { height: 220px; } }
+
+/* Rentabilidad y precio del m² por barrio */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rb-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 12px; }
+.rb-tools input { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); min-width: 230px; }
+.rb-n { font-size: 13px; color: var(--muted); }
+.rb-wrap { background: var(--surface); border-radius: 16px; padding: 4px 0 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rb-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.rb-table th, .rb-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.rb-table thead th { font-size: 12.5px; font-weight: 500; color: var(--muted); vertical-align: bottom; }
+.rb-table thead th button { all: unset; cursor: pointer; display: inline-grid; gap: 1px; text-align: inherit; }
+.rb-table thead th button span { font-size: 11px; opacity: .8; }
+.rb-table thead th button:focus-visible { outline: 2px solid var(--olive); outline-offset: 3px; border-radius: 4px; }
+.rb-table thead th[aria-sort="descending"] button::after { content: " ↓"; color: var(--olive-text); }
+.rb-table thead th[aria-sort="ascending"] button::after { content: " ↑"; color: var(--olive-text); }
+.rb-table th:first-child { text-align: left; white-space: normal; position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 150px; }
+.rb-table tbody th { font-weight: 600; }
+.rb-table tbody tr:last-child th, .rb-table tbody tr:last-child td { border-bottom: 0; }
+.rb-op { display: block; font-size: 12px; font-weight: 500; color: var(--olive-text); text-underline-offset: 3px; }
+.rb-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
 `;
