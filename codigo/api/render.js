@@ -234,7 +234,8 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ""}<meta property="og:
 <meta property="og:type" content="${ogType || "website"}">
 <meta property="og:locale" content="es_AR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#efeee7">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

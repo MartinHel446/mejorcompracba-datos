@@ -1,15 +1,15 @@
 // Estilos del sitio: los mismos de la página original más los de las páginas nuevas.
 export default String.raw`/* Mejor Compra Córdoba: fondo beige, verde como color de acción, dorado para el "buen precio", Outfit en logo y títulos */
 :root {
-  --bg: #efeee7;
-  --surface: #f8f7f2;
-  --sand: #dedccf;
+  --bg: #fbfaf6;
+  --surface: #ffffff;
+  --sand: #f1efe7;
   --ink: #12261E;
   --muted: #4E5E56;
-  --line: #d4d1c3;
+  --line: #e6e3d8;
   --olive: #1F7A4D;
   --olive-ink: #ffffff;
-  --olive-soft: #e0eae2;
+  --olive-soft: #e9f3ec;
   --olive-text: #1F7A4D;
   --gold: #F2B33D;
   --gold-ink: #12261E;
@@ -18,20 +18,12 @@ export default String.raw`/* Mejor Compra Córdoba: fondo beige, verde como colo
   --seal: #12261E;
   --seal-ink: #ffffff;
   --warn: #8a5a1f;
-  --shadow: 0 6px 16px 1px rgba(0,0,0,.10);
+  --shadow: 0 4px 14px rgba(18,38,30,.08);
   --font-serif: "Outfit", "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
   --font-sans: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121a16; --surface: #19231e; --sand: #22302a; --ink: #e9efea; --muted: #a9b7b0; --line: #33433b;
-    --olive: #1F7A4D; --olive-ink: #ffffff; --olive-soft: #1d2d25; --olive-text: #6cc79a; --warn: #e0ae6a;
-    --gold: #F2B33D; --gold-ink: #12261E; --gold-mark: #F2B33D; --logo-house: #FFFFFF; --seal: #0b1410; --seal-ink: #ffffff;
-    --shadow: 0 6px 16px 1px rgba(0,0,0,.45);
-    color-scheme: dark;
-  }
-}
+/* Siempre en modo claro (también si el dispositivo está en modo oscuro). */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
