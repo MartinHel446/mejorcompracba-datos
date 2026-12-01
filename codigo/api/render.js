@@ -293,7 +293,6 @@ function home(d, ctx, q) {
   const def = { tabs: true, barrioSel: true, tipo: "depto", orden: "desc" };
   const st = C.stateFromParams(q, def, all);
   const lb = listBlock(all, st, ctx);
-  const top = C.topList(all);
   const main = `
   <section class="hero">
     <div>
@@ -308,12 +307,6 @@ function home(d, ctx, q) {
   </section>
 
   ${noDispNotice(q)}
-  <section aria-labelledby="h-top" id="top-section"${top.length ? "" : " hidden"}>
-    <div class="section-h"><h2 id="h-top">Las mejores de hoy</h2><p>Las 3 con mayor descuento frente a su barrio</p></div>
-    <div class="top" id="top">${top.map((p) => C.topCard(p, ctx, false)).join("")}</div>
-  </section>
-
-  ${verifBlock(all, ctx)}
   <section aria-labelledby="h-all">
     <div class="section-h"><h2 id="h-all">Todas las oportunidades</h2><p>Tocá una propiedad para ver el detalle y simular tu rentabilidad</p></div>
     ${filtersBar({ tabs: true, barrioSel: true, all, st, n: lb.n })}
@@ -603,7 +596,7 @@ function metodologia(d, ctx) {
           <li>Si hay una duda sobre la superficie o el precio del aviso (por ejemplo, dos superficies distintas o dos precios), la propiedad no se publica hasta confirmarla.</li>
           <li>Cada referencia se contrasta con una segunda fuente. Si difieren más de 25%, la ficha se marca <b>Dato a confirmar</b>.</li>
           <li>También se marcan las que dan más de 12% de renta estimada, o las que tienen datos contradictorios en el aviso.</li>
-          <li>Las marcadas <b>Dato a confirmar</b> no aparecen en “Las mejores de hoy” y el detalle se ve en su ficha.</li>
+          <li>En las marcadas <b>Dato a confirmar</b>, el detalle se ve en su ficha.</li>
           <li>Cada ficha muestra hace cuántos días la publiqué y, si el precio bajó desde entonces, cuánto bajó.</li>
           <li>Si un aviso se da de baja, se vende o deja de cumplir el criterio, sale de la lista. Si cambia el precio, se actualiza.</li>
         </ul>
