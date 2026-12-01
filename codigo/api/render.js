@@ -70,7 +70,6 @@ function statsHTML(list, label) {
   return `<div class="stats">
         <div><b id="s-total" class="num">${s.total}</b>${label || "oportunidades"}</div>
         <div><b id="s-desc" class="num">${s.desc}</b>descuento promedio</div>
-        ${s.verif ? `<div><b class="num"><span class="ck-gold">${C.CK}</span><span id="s-verif">${s.verif}</span></b>verificada${s.verif === 1 ? "" : "s"} por mí</div>` : ""}
       </div>`;
 }
 
@@ -98,7 +97,6 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
   const dorm = opt([["", "Todos"], ["0", "Monoambiente"], ["1", "1"], ["2", "2"], ["3", "3 o más"]], st.dorm);
   const rmin = opt([["0", "Cualquiera"], ["6", "6% o más"], ["7", "7% o más"], ["8", "8% o más"]], st.rentaMin);
   const nActive = C.activeFilters(st).length;
-  const hayVerif = all.some((p) => p.verificada);
   return `<form class="buscador" role="search" method="get" id="buscador">
       <label for="f-q">¿Qué estás buscando?</label>
       <div class="bq-row">${SEARCH_SVG}<input id="f-q" name="q" type="search" placeholder="Ej.: 2 dormitorios en Nueva Córdoba hasta 90 mil" value="${esc(st.q)}" maxlength="120" autocomplete="off" enterkeyhint="search"><button type="submit" class="btn-pri bq-go">Buscar</button></div>
@@ -115,7 +113,6 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
         <div class="field" id="field-dorm"${terreno ? " hidden" : ""}><label for="f-dorm">Dormitorios</label><select id="f-dorm">${dorm}</select></div>
         <div class="field" id="field-renta"${terreno ? " hidden" : ""}><label for="f-renta">Renta neta mínima</label><select id="f-renta">${rmin}</select></div>
         <label class="check" for="f-renta-act"><input type="checkbox" id="f-renta-act"${st.soloRenta ? " checked" : ""}> Solo con renta activa</label>
-        ${hayVerif ? `<label class="check" for="f-verif"><input type="checkbox" id="f-verif"${st.soloVerif ? " checked" : ""}> Solo verificadas</label>` : ""}
         <div class="f-foot"><button type="button" class="f-clear" data-clear>Limpiar</button><button type="button" class="btn-pri" id="f-done">Ver ${C.resultadosTxt(n)}</button></div>
       </div>
     </div>
@@ -147,7 +144,7 @@ function offerSection() {
         <li>Su precio por m² está <b>20% o más por debajo</b> del de su barrio, o se vende con inquilino y una renta por encima de la típica de la zona.</li>
         <li>Tiene la documentación en regla para escriturar.</li>
       </ul>
-      <p class="k">No todas entran: primero la analizo y, antes de marcarla como verificada, la visito. Si no califica, te lo digo y te explico por qué.</p>
+      <p class="k">No todas entran: primero la analizo y, si hace falta, la visito. Si no califica, te lo digo y te explico por qué.</p>
     </div>
     <div class="offer-box">
       <div class="lbl" id="who-lbl">Soy…</div>
@@ -196,18 +193,6 @@ function alertaURL(p) {
   return (C.esBarrio(p.barrio) ? C.barrioPath(p.barrio) : "/") + "?" + q.toString() + "#alerta";
 }
 const BELL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
-
-// Bloque "Verificadas por Martín" arriba de la lista, con acceso rápido al filtro.
-function verifBlock(all, ctx) {
-  const v = all.filter((p) => p.verificada).sort((a, b) => (C.descuento(a) ?? 999) - (C.descuento(b) ?? 999));
-  if (!v.length) return "";
-  const tipos = [...new Set(v.map((p) => p.tipo))];
-  const href = "/?verif=1" + (tipos.length === 1 && tipos[0] !== "depto" ? "&tipo=" + tipos[0] : "") + "#h-all";
-  return `<section class="verif-sec" aria-labelledby="h-verif">
-    <div class="section-h"><h2 id="h-verif"><span class="ck-gold">${C.CK}</span> Verificadas por Martín</h2><p>Las visité en persona: estado, documentación y condiciones de venta. <a class="verif-link" href="${href}">Ver solo verificadas →</a></p></div>
-    <div class="top">${v.slice(0, 6).map((p) => C.topCard(p, ctx, true)).join("")}</div>
-  </section>`;
-}
 
 const noDispNotice = (q, zona) => q.get("no-disponible") ? `<p class="notice">La propiedad que buscabas ya se vendió o se dio de baja. Estas son las oportunidades que hay hoy${zona ? " en " + esc(zona) : ""}.</p>` : "";
 
@@ -602,8 +587,8 @@ function metodologia(d, ctx) {
         </ul>
       </div>
       <div class="m-item">
-        <h2 class="h3">Verificada por Martín</h2>
-        <p>Significa que la revisé en persona: visita, estado, documentación, expensas y condiciones de venta. El resto son oportunidades detectadas en portales que conviene revisar antes de ofertar.</p>
+        <h2 class="h3">Precios publicados</h2>
+        <p>Son oportunidades detectadas en portales: antes de ofertar conviene revisar estado, documentación, expensas y condiciones de venta. Para fotos, ubicación exacta y visitas, escribime por WhatsApp.</p>
         <p class="k">Son precios publicados, no de cierre: según Mudafy, las ventas en Córdoba cierran en promedio entre 0% y 4% por debajo de lo publicado. Esto no es una tasación ni una recomendación de inversión.</p>
       </div>
       <div class="m-item m-wide">

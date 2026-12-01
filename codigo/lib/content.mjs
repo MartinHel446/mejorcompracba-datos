@@ -138,8 +138,5 @@ export function faqs(ref, items, ctx) {
     esc("Cada propiedad se muestra hasta 45 días desde que la publico, salvo las que verifiqué en persona. Si hay más de 100 que cumplen el criterio, quedan las de mejor combinación de descuento, rentabilidad estimada y novedad. Las que tienen un dato que parece un error de carga (un descuento mayor al 50% o una rentabilidad bruta estimada mayor al 15%) no se publican hasta que las reviso."),
     esc("Que una propiedad deje de aparecer no siempre significa que se vendió: si te interesó alguna, escribime con su código y te cuento cómo sigue."),
   ]);
-  add("¿Qué significa «Verificada por Martín»?", [
-    esc("Que la revisé en persona: visita, estado, documentación, expensas y condiciones de venta. El resto son oportunidades detectadas en portales que conviene revisar antes de ofertar. Para fotos, ubicación exacta y visitas, escribime por WhatsApp con el código de la propiedad."),
-  ]);
   return out;
 }

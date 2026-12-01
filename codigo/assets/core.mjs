@@ -63,7 +63,7 @@ export const DOC_TXT = { escritura: "Con escritura", boleto: "Boleto", posesion:
 export const ENERGIA_TXT = { gas: "Gas natural", electrico: "Todo eléctrico" };
 export const WARN_TXT = "Dato a confirmar";
 export const WARN_TIP = "Hay un dato del aviso que conviene confirmar antes de ofertar. Te lo confirmo por WhatsApp.";
-export const chipsHTML = (p, ctx, lista) => (p.verificada ? `<span class="chip ok">${CK} Verificada por Martín</span>` : "") + (esNueva(p, ctx) ? '<span class="chip new">Nueva</span>' : "") +
+export const chipsHTML = (p, ctx, lista) => (esNueva(p, ctx) ? '<span class="chip new">Nueva</span>' : "") +
   (bajoPct(p) != null && bajoPct(p) <= -1 ? `<span class="chip down">Bajó ${Math.abs(Math.round(bajoPct(p)))}%</span>` : "") + (p.alquilada || p.alquilerReal ? '<span class="chip rent">Alquilada</span>' : "") + (p.revisar && !lista ? `<span class="chip warn" title="${WARN_TIP}">${WARN_TXT}</span>` : "") +
   (p.antiguedad === 0 ? '<span class="chip old">A estrenar</span>' : p.antiguedad >= 40 ? `<span class="chip old">${p.antiguedad} años</span>` : "") + extraChips(p);
 export const warnHTML = (p) => p.revisar ? `<p class="alert"><b>${WARN_TXT}:</b> ${esc(p.revisar)}. <span class="k">Te lo confirmo por WhatsApp antes de que visites.</span></p>` : "";
@@ -160,7 +160,7 @@ const PALABRAS_VACIAS = new Set(("busco buscando quiero queria necesito estoy me
   "un una unos unas el la los las lo de del en por para con sin y o a al que cerca zona barrio barrios cordoba cba capital ciudad " +
   "propiedad propiedades inmueble inmuebles opcion opciones oportunidad oportunidades venta vendo comprar compra invertir inversion inversor " +
   "precio presupuesto plata usd dolares dolar mil maximo minimo hasta desde mas menos ideal tipo bueno buena barato barata economico economica " +
-  "lindo linda nuevo nueva grande chico chica dormitorio dormitorios ambiente ambientes muy bien ver si renta rentabilidad alquilar alquiler rentar").split(" "));
+  "lindo linda nuevo nueva grande chico chica dormitorio dormitorios ambiente ambientes muy bien ver si renta rentabilidad alquilar alquiler rentar verificada verificadas verificado verificados").split(" "));
 const TIPO_TXT = { depto: "Departamento", casa: "Casa", terreno: "Terreno" };
 const DORM_CHIP = { 0: "Monoambiente", 1: "1 dormitorio", 2: "2 dormitorios", 3: "3 o más dormitorios" };
 
@@ -238,7 +238,6 @@ export function interpretarBusqueda(texto) {
   regla("\\b(?:(?:a|para)\\s+(?:refaccionar|reciclar|remodelar|renovar|reformar|arreglar)|refaccionar|reciclar|remodelar)\\b",
     () => { if (r.soloRefac) return null; r.soloRefac = true; return { k: "refac", label: "Para refaccionar" }; });
   regla("\\b(?:amoblad[oa]s?|amueblad[oa]s?|con\\s+muebles)\\b", () => { if (r.soloAmob) return null; r.soloAmob = true; return { k: "amob", label: "Amobladas" }; });
-  regla("\\b(?:verificad[oa]s?)(?:\\s+por\\s+martin)?\\b", () => { if (r.soloVerif) return null; r.soloVerif = true; return { k: "verif", label: "Verificadas" }; });
   // Lo que queda: palabras para buscar en la calle, el barrio o la descripción.
   const re = /[a-z0-9ñ]+/g; let m; const resto = [];
   while ((m = re.exec(t))) { const w = m[0]; if (PALABRAS_VACIAS.has(w) || (w.length < 2 && !/\d/.test(w))) continue; resto.push([w, m.index]); }
@@ -369,7 +368,7 @@ export function stateFromParams(q, def, items) {
   const h = Number(g("hasta")); if (h > 0) st.hasta = h;
   if (/^[0-3]$/.test(g("dorm"))) st.dorm = g("dorm");
   const r = Number(g("renta")); if ([6, 7, 8].includes(r)) st.rentaMin = r;
-  st.soloRenta = g("activa") === "1"; st.soloVerif = g("verif") === "1";
+  st.soloRenta = g("activa") === "1";
   st.soloRefac = g("refaccionar") === "1";
   st.soloAmob = g("amoblada") === "1";
   const ig = Number(g("ingreso")); if (INGRESOS.includes(ig)) st.ingreso = ig;
@@ -447,7 +446,7 @@ export function topCard(p, ctx, asLink) {
   const inner = `
         <div class="big num"><span class="disc-chip">${discTxt(descuento(p))}</span><small>vs. ${p.refZona === "Córdoba Capital" ? "ciudad" : "barrio"}</small></div>
         <div class="t">${esc(p.titulo)}</div>
-        <div class="m">${esc(p.barrio)} · ${esc(TIPOS[p.tipo].slice(0, -1))}</div>${p.verificada ? `<div><span class="chip ok">${CK} Verificada por Martín</span></div>` : ""}
+        <div class="m">${esc(p.barrio)} · ${esc(TIPOS[p.tipo].slice(0, -1))}</div>
         <div class="row num"><div><span>Precio</span>${fmtUSD(p.precio)}</div><div><span>${p.tipo === "terreno" ? "Superficie" : "Renta neta est."}</span>${p.tipo === "terreno" ? fmtNum(p.m2) + " m²" : fmtPct(neta(p, ctx))}</div><div><span>USD/m²</span>${fmtNum(p.usdm2)}</div></div>`;
   const tc = asLink
     ? `<a class="top-card" href="${propPath(p)}" aria-label="${esc(nombreProp(p))}">${inner}\n      </a>`
