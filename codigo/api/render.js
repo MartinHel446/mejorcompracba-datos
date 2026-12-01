@@ -92,15 +92,16 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
       </div>` : "";
   const terreno = st.tipo === "terreno";
   const opt = (arr, sel) => arr.map(([v, t, hid]) => `<option value="${esc(v)}"${String(v) === String(sel ?? "") ? " selected" : ""}${hid ? " hidden" : ""}>${esc(t)}</option>`).join("");
-  const ord = opt([["desc", "Mayor descuento"], ["renta", "Mayor rentabilidad", terreno], ["precio", "Menor precio"], ["nuevas", "Más nuevas"]], st.orden);
+  const ord = opt([["desc", "Mayor descuento"], ["renta", "Mayor rentabilidad", terreno], ["precio", "Menor precio"], ["m2", "Menor precio/m²"], ["nuevas", "Más nuevas"]], st.orden);
   const hasta = opt([["", "Cualquiera"], ...C.HASTA.map((v) => [v, "USD " + C.fmtNum(v)])], st.hasta || "");
+  const hastaM2 = opt([["", "Cualquiera"], ...C.HASTA_M2.map((v) => [v, C.fmtM2(v)])], st.m2 || "");
   const dorm = opt([["", "Todos"], ["0", "Monoambiente"], ["1", "1"], ["2", "2"], ["3", "3 o más"]], st.dorm);
   const rmin = opt([["0", "Cualquiera"], ["6", "6% o más"], ["7", "7% o más"], ["8", "8% o más"]], st.rentaMin);
   const nActive = C.activeFilters(st).length;
   return `<form class="buscador" role="search" method="get" id="buscador">
       <label for="f-q">¿Qué estás buscando?</label>
       <div class="bq-row">${SEARCH_SVG}<input id="f-q" name="q" type="search" placeholder="Ej.: 2 dormitorios en Nueva Córdoba hasta 90 mil" value="${esc(st.q)}" maxlength="120" autocomplete="off" enterkeyhint="search"><button type="submit" class="btn-pri bq-go">Buscar</button></div>
-      <p class="bq-hint">Escribilo como se lo dirías a Martín: tipo, barrio, dormitorios, presupuesto, «con renta», «a refaccionar» o «amoblado». También el código (BM-…) o una calle.</p>
+      <p class="bq-hint">Escribilo como se lo dirías a Martín: tipo, barrio, dormitorios, presupuesto, precio por m² («hasta 1000 el m2»), «con renta», «a refaccionar» o «amoblado». También el código (BM-…) o una calle.</p>
     </form>
     <div class="bar">
       ${tabsHTML}
@@ -110,6 +111,7 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
         <div class="field"><label for="f-orden">Ordenar por</label><select id="f-orden">${ord}</select></div>
         ${barrioSel ? `<div class="field"><label for="f-barrio">Barrio</label><select id="f-barrio">${C.barrioOptions(all, st).html}</select></div>` : ""}
         <div class="field"><label for="f-hasta">Presupuesto hasta</label><select id="f-hasta">${hasta}</select></div>
+        <div class="field"><label for="f-m2">Precio por m² hasta</label><select id="f-m2">${hastaM2}</select></div>
         <div class="field" id="field-dorm"${terreno ? " hidden" : ""}><label for="f-dorm">Dormitorios</label><select id="f-dorm">${dorm}</select></div>
         <div class="field" id="field-renta"${terreno ? " hidden" : ""}><label for="f-renta">Renta neta mínima</label><select id="f-renta">${rmin}</select></div>
         <label class="check" for="f-renta-act"><input type="checkbox" id="f-renta-act"${st.soloRenta ? " checked" : ""}> Solo con renta activa</label>

@@ -314,7 +314,7 @@ function init(data) {
 
   function syncControls() {
     const set = (id, v, prop = "value") => { const el = $(id); if (el && el[prop] !== v) el[prop] = v; };
-    set("f-q", state.q); set("f-orden", state.orden); set("f-hasta", state.hasta ? String(state.hasta) : "");
+    set("f-q", state.q); set("f-orden", state.orden); set("f-hasta", state.hasta ? String(state.hasta) : ""); set("f-m2", state.m2 ? String(state.m2) : "");
     set("f-dorm", state.dorm === "" || state.dorm == null ? "" : String(state.dorm)); set("f-renta", String(state.rentaMin || 0));
     set("f-renta-act", state.soloRenta, "checked"); set("f-verif", state.soloVerif, "checked");
     set("f-refac", state.soloRefac, "checked"); set("f-amob", state.soloAmob, "checked");
@@ -363,6 +363,7 @@ function init(data) {
   on("f-orden", "change", change((e) => { state.orden = e.target.value; }));
   on("f-barrio", "change", change((e) => { state.barrio = e.target.value; }));
   on("f-hasta", "change", change((e) => { state.hasta = Number(e.target.value) || null; }));
+  on("f-m2", "change", change((e) => { state.m2 = Number(e.target.value) || null; }));
   on("f-dorm", "change", change((e) => { state.dorm = e.target.value; }));
   on("f-renta", "change", change((e) => { state.rentaMin = Number(e.target.value); }));
   on("f-verif", "change", change((e) => { state.soloVerif = e.target.checked; }));
@@ -398,7 +399,7 @@ function init(data) {
     if (mobile()) $("f-q").blur();
   });
 
-  const clearAll = () => { Object.assign(state, { barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, dorm: "", q: "" }); limit = PAGE; render(); };
+  const clearAll = () => { Object.assign(state, { barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, m2: null, dorm: "", q: "" }); limit = PAGE; render(); };
   document.addEventListener("click", (e) => {
     const t = e.target.closest && e.target;
     if (!t) return;
@@ -412,7 +413,7 @@ function init(data) {
       const k = u.dataset.unset;
       M.unset([u], () => {
         if (k.startsWith("q:")) state.q = quitarParte(state.q, Number(k.slice(2)));
-        ({ q: () => (state.q = ""), barrio: () => (state.barrio = ""), hasta: () => (state.hasta = null), dorm: () => (state.dorm = ""),
+        ({ q: () => (state.q = ""), barrio: () => (state.barrio = ""), hasta: () => (state.hasta = null), m2: () => (state.m2 = null), dorm: () => (state.dorm = ""),
           renta: () => (state.rentaMin = 0), activa: () => (state.soloRenta = false), verif: () => (state.soloVerif = false), refaccionar: () => (state.soloRefac = false), amoblada: () => (state.soloAmob = false), ingreso: () => (state.ingreso = null) })[k]?.();
         limit = PAGE; render();
       });
@@ -437,7 +438,7 @@ function init(data) {
   function openProp(id) {
     const p = byId(id);
     if (!p) return;
-    Object.assign(state, { tipo: p.tipo, barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, dorm: "", q: "" });
+    Object.assign(state, { tipo: p.tipo, barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, m2: null, dorm: "", q: "" });
     render(id);
     const el = document.getElementById(id);
     if (el) { el.open = true; el.scrollIntoView({ behavior: "smooth", block: "start" }); }

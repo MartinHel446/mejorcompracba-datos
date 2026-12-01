@@ -138,6 +138,8 @@ export const DORM_TXT = { 0: "Monoambiente", 1: "1 dormitorio", 2: "2 dormitorio
 export const INGRESOS = [1, 7, 15, 30];
 export const INGRESO_TXT = { 1: "Ingresaron hoy", 7: "Ingresaron en los últimos 7 días", 15: "Ingresaron en los últimos 15 días", 30: "Ingresaron en los últimos 30 días" };
 export const HASTA = [40000, 60000, 80000, 100000, 150000, 200000, 300000];
+export const HASTA_M2 = [600, 800, 1000, 1200, 1500, 2000];
+export const fmtM2 = (v) => "USD " + fmtNum(v) + "/m²";
 
 // ---------- Buscador en lenguaje natural ----------
 // Interpreta lo que escribe el cliente ("2 dormitorios en Nueva Córdoba hasta 90 mil con renta") con reglas fijas,
@@ -160,7 +162,7 @@ const PALABRAS_VACIAS = new Set(("busco buscando quiero queria necesito estoy me
   "un una unos unas el la los las lo de del en por para con sin y o a al que cerca zona barrio barrios cordoba cba capital ciudad " +
   "propiedad propiedades inmueble inmuebles opcion opciones oportunidad oportunidades venta vendo comprar compra invertir inversion inversor " +
   "precio presupuesto plata usd dolares dolar mil maximo minimo hasta desde mas menos ideal tipo bueno buena barato barata economico economica " +
-  "lindo linda nuevo nueva grande chico chica dormitorio dormitorios ambiente ambientes muy bien ver si renta rentabilidad alquilar alquiler rentar verificada verificadas verificado verificados").split(" "));
+  "lindo linda nuevo nueva grande chico chica dormitorio dormitorios ambiente ambientes muy bien ver si renta rentabilidad alquilar alquiler rentar verificada verificadas verificado verificados m2 mts metros metro cuadrados").split(" "));
 const TIPO_TXT = { depto: "Departamento", casa: "Casa", terreno: "Terreno" };
 const DORM_CHIP = { 0: "Monoambiente", 1: "1 dormitorio", 2: "2 dormitorios", 3: "3 o más dormitorios" };
 
@@ -187,7 +189,7 @@ export function interpretarBusqueda(texto) {
   const orig = String(texto || "").normalize("NFC");
   const t0 = norm(orig);
   let t = t0;
-  const r = { tipo: null, barrios: [], dorms: [], precioMin: null, precioMax: null, soloRenta: false, soloRefac: false, soloAmob: false, soloVerif: false, codigo: null, palabras: [], texto: "", partes: [] };
+  const r = { tipo: null, barrios: [], dorms: [], precioMin: null, precioMax: null, soloRenta: false, soloRefac: false, soloAmob: false, soloVerif: false, m2Max: null, codigo: null, palabras: [], texto: "", partes: [] };
   // Cada regla marca lo que entendió (y lo borra del texto, para que no se interprete dos veces).
   const regla = (rx, fn) => {
     const re = new RegExp(rx, "g");
@@ -208,6 +210,12 @@ export function interpretarBusqueda(texto) {
     return { k: "precio", label: min && max ? `${fmtM(min)} a ${fmtM(max)}` : max ? `Hasta ${fmtM(max)}` : `Desde ${fmtM(min)}` };
   };
   regla("\\bbm[-\\s]?([0-9a-f]{6})\\b", ([c]) => { r.codigo = c; return { k: "codigo", label: "BM-" + c.toUpperCase() }; });
+  // Precio por m²: "hasta 1000 el m2", "menos de 1200 usd/m2", "m2 a menos de 1000".
+  const M2W = "(?:m2|m²|mt2|mts2|metros?\\s+cuadrados?|metro)";
+  const NUMM2 = "(\\d{1,2}[.,]\\d{3}|\\d{3,5})";
+  const setM2 = (v) => { if (!(v >= 100 && v <= 20000)) return false; r.m2Max = v; r.partes = r.partes.filter((p) => p.k !== "m2"); return { k: "m2", label: "Hasta " + fmtM2(v) }; };
+  regla(`\\b(?:(?:hasta|menos\\s+de|maximo|max\\.?|no\\s+mas\\s+de|debajo\\s+de|por\\s+debajo\\s+de|a)\\s+)?(?:${CUR}\\s*)?${NUMM2}\\s*(?:${CUR}\\s*)?(?:/|x|el|por(?:\\s+el)?|cada)\\s*${M2W}\\b`, ([a]) => setM2(monto(a, null, false)));
+  regla(`\\b(?:precio\\s+(?:del?|por)\\s+)?${M2W}\\s+(?:a\\s+|de\\s+|en\\s+)?(?:hasta|menos\\s+de|maximo|max\\.?|debajo\\s+de)\\s+(?:${CUR}\\s*)?${NUMM2}(?:\\s*${CUR})?`, ([a]) => setM2(monto(a, null, false)));
   regla(`\\bentre\\s+${AMT}\\s+(?:y|a)\\s+${AMT}`, ([a, ma, b, mb]) => setPrecio(monto(a, ma || mb), monto(b, mb)));
   regla(`\\b(?:de|desde)\\s+${AMT}\\s+(?:a|hasta)\\s+${AMT}`, ([a, ma, b, mb]) => setPrecio(monto(a, ma || mb), monto(b, mb)));
   regla(`\\b(?:hasta|menos\\s+de|maximo|max\\.?|no\\s+mas\\s+de|tope(?:\\s+de)?|por\\s+debajo\\s+de|debajo\\s+de|a\\s+lo\\s+sumo|presupuesto(?:\\s+de)?(?:\\s+hasta)?|con)\\s+${AMT}`,
@@ -284,6 +292,7 @@ export function aplicarBusqueda(list, b, todas) {
     if (b.dorms.length && (p.tipo === "terreno" || p.dorm == null || !b.dorms.includes(Math.min(Number(p.dorm), 3)))) return false;
     if (b.precioMax && !(p.precio != null && p.precio <= b.precioMax)) return false;
     if (b.precioMin && !(p.precio != null && p.precio >= b.precioMin)) return false;
+    if (b.m2Max && !(p.usdm2 != null && p.usdm2 <= b.m2Max)) return false;
     if (b.soloRenta && !(p.alquilada || p.alquilerReal)) return false;
     if (b.soloRefac && p.refaccionar !== true) return false;
     if (b.soloAmob && p.amoblada !== true) return false;
@@ -319,6 +328,7 @@ export function filtered(items, st, ctx) {
   if (st.q) list = aplicarBusqueda(list, interpretarBusqueda(st.q), items);
   if (st.barrio) list = list.filter((p) => p.barrio === st.barrio);
   if (st.hasta) list = list.filter((p) => p.precio != null && p.precio <= st.hasta);
+  if (st.m2) list = list.filter((p) => p.usdm2 != null && p.usdm2 <= st.m2);
   if (st.dorm != null && st.dorm !== "" && st.tipo !== "terreno") list = list.filter((p) => p.tipo !== "terreno" && p.dorm != null && (Number(st.dorm) >= 3 ? p.dorm >= 3 : p.dorm === Number(st.dorm)));
   if (st.soloVerif) list = list.filter((p) => p.verificada);
   if (st.soloRenta) list = list.filter((p) => p.alquilada || p.alquilerReal);
@@ -331,6 +341,7 @@ export function filtered(items, st, ctx) {
     desc: (p) => descuento(p) ?? 999,
     renta: (p) => -(neta(p, ctx) ?? -999),
     precio: (p) => p.precio ?? 1e12,
+    m2: (p) => p.usdm2 ?? 1e12,
     nuevas: (p) => -(Date.parse(p.alta || "2000-01-01")),
   }[orden] || ((p) => descuento(p) ?? 999);
   return list.sort((a, b) => key(a) - key(b) || (descuento(a) ?? 999) - (descuento(b) ?? 999));
@@ -357,15 +368,16 @@ export function emptyMsg(st, total, items, ctx) {
 
 // ---------- Estado de los filtros <-> parámetros de la URL ----------
 // Los mismos nombres los lee el servidor (para devolver la página ya filtrada) y el navegador.
-export const ORDENES = ["desc", "renta", "precio", "nuevas"];
+export const ORDENES = ["desc", "renta", "precio", "m2", "nuevas"];
 export function stateFromParams(q, def, items) {
   const g = (k) => (q && q.get(k)) || "";
-  const st = { tipo: def.tipo || null, orden: def.orden || "desc", barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, dorm: "", q: "" };
+  const st = { tipo: def.tipo || null, orden: def.orden || "desc", barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, m2: null, dorm: "", q: "" };
   if (def.tabs && TIPOS[g("tipo")]) st.tipo = g("tipo");
   if (def.barrioSel && g("barrio")) st.barrio = [...new Set(items.map((p) => p.barrio))].find((b) => slugify(b) === g("barrio")) || "";
   if (ORDENES.includes(g("orden"))) st.orden = g("orden");
   if (st.orden === "renta" && st.tipo === "terreno") st.orden = "desc";
   const h = Number(g("hasta")); if (h > 0) st.hasta = h;
+  const m2 = Number(g("m2")); if (m2 > 0) st.m2 = m2;
   if (/^[0-3]$/.test(g("dorm"))) st.dorm = g("dorm");
   const r = Number(g("renta")); if ([6, 7, 8].includes(r)) st.rentaMin = r;
   st.soloRenta = g("activa") === "1";
@@ -381,6 +393,7 @@ export function paramsFromState(st, def) {
   if (def.tabs && st.tipo && st.tipo !== def.tipo) o.set("tipo", st.tipo);
   if (def.barrioSel && st.barrio) o.set("barrio", slugify(st.barrio));
   if (st.hasta) o.set("hasta", String(st.hasta));
+  if (st.m2) o.set("m2", String(st.m2));
   if (st.dorm !== "" && st.dorm != null && st.tipo !== "terreno") o.set("dorm", String(st.dorm));
   if (st.rentaMin && st.tipo !== "terreno") o.set("renta", String(st.rentaMin));
   if (st.soloRenta) o.set("activa", "1");
@@ -405,6 +418,7 @@ export function activeFilters(st) {
   }
   if (st.barrio) f.push(["barrio", st.barrio]);
   if (st.hasta) f.push(["hasta", "Hasta " + fmtUSD(st.hasta)]);
+  if (st.m2) f.push(["m2", "Hasta " + fmtM2(st.m2)]);
   if (st.dorm !== "" && st.dorm != null && st.tipo !== "terreno") f.push(["dorm", DORM_TXT[st.dorm]]);
   if (st.rentaMin && st.tipo !== "terreno") f.push(["renta", `Renta neta ${st.rentaMin}% o más`]);
   if (st.soloRenta) f.push(["activa", "Con renta activa"]);
