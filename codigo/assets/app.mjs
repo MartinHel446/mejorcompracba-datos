@@ -1,6 +1,6 @@
 // Interacción en el navegador. El HTML ya llega armado (y filtrado según la URL) desde el servidor;
 // esto refiltra sin recargar, pagina, guarda los filtros en la URL y simula la renta.
-import { fmtUSD, fmtNum, fmtPct, rentaDe, renta, netaDe, neta, waAlerta, filtered, emptyMsg, barrioOptions, propPath, propURL,
+import { fmtUSD, fmtNum, fmtPct, rentaDe, renta, netaDe, neta, waAlerta, filtered, emptyMsg, barrioOptions, propPath, propURL, interpretarBusqueda, quitarParte,
   PAGE, listHTML, filterSummary, activeFilters, resultadosTxt, stateFromParams, paramsFromState,
   esc, WA_SVG, COPY_SVG, MAX_CONSULTA, waConsulta, pickBtn, codeBtn } from "./core.mjs";
 
@@ -339,7 +339,7 @@ function init(data) {
     if (openId) keepOpen.add(openId);
     const list = filtered(items, state, ctx);
     if (openId) { const i = list.findIndex((p) => p.id === openId); if (i >= limit) limit = Math.ceil((i + 1) / PAGE) * PAGE; }
-    const { cards, more } = listHTML(list, limit, ctx, emptyMsg(state, items.length), keepOpen);
+    const { cards, more } = listHTML(list, limit, ctx, emptyMsg(state, items.length, items, ctx), keepOpen);
     box.innerHTML = cards;
     $("more-wrap").innerHTML = more;
     const n = list.length, nAct = activeFilters(state).length;
@@ -370,20 +370,33 @@ function init(data) {
   on("f-refac", "change", change((e) => { state.soloRefac = e.target.checked; }));
   on("f-amob", "change", change((e) => { state.soloAmob = e.target.checked; }));
   on("f-ingreso", "change", change((e) => { state.ingreso = Number(e.target.value) || null; }));
-  // "Avisame cuando entren propiedades como estas": pasa los filtros de la lista al formulario de alertas.
-  on("al-like", "click", (e) => {
+  // "Avisame cuando entren propiedades como estas": pasa los filtros de la lista (y lo que se escribió en el buscador)
+  // al formulario de alertas.
+  const alDesdeLista = (e) => {
     if (!al) return;
     e.preventDefault();
-    const dorm = state.tipo === "terreno" || state.dorm === "" || state.dorm == null ? [] : [Number(state.dorm)];
-    alSet({ tipo: state.tipo || "", barrios: state.barrio ? [state.barrio] : alLeer().barrios, dorms: dorm, min: null, max: state.hasta || null });
+    const b = state.q ? interpretarBusqueda(state.q) : null;
+    const tipo = (b && b.tipo) || (state.q ? "" : state.tipo || "");
+    let dorms = state.dorm === "" || state.dorm == null ? [] : [Number(state.dorm)];
+    if (b && b.dorms.length) dorms = b.dorms;
+    if (tipo === "terreno") dorms = [];
+    const barrios = b && b.barrios.length ? b.barrios : state.barrio ? [state.barrio] : alLeer().barrios;
+    const max = b && b.precioMax ? (state.hasta ? Math.min(state.hasta, b.precioMax) : b.precioMax) : state.hasta || null;
+    alSet({ tipo, barrios, dorms, min: (b && b.precioMin) || null, max });
     alUpd();
     al.scrollIntoView({ behavior: "smooth", block: "start" });
     const t = $("al-ok"); if (t) setTimeout(() => t.focus({ preventScroll: true }), 400);
-  });
+  };
+  on("al-like", "click", alDesdeLista);
 
   let qt;
-  on("f-q", "input", (e) => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value.trim().slice(0, 60); limit = PAGE; render(); }, 220); });
-  on("f-q", "keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(qt); state.q = e.target.value.trim().slice(0, 60); limit = PAGE; render(); if (mobile()) sheet(false); } });
+  const buscar = (v) => { clearTimeout(qt); state.q = String(v || "").trim().slice(0, 120); limit = PAGE; render(); };
+  on("f-q", "input", (e) => { clearTimeout(qt); qt = setTimeout(() => buscar(e.target.value), 350); });
+  on("buscador", "submit", (e) => {
+    e.preventDefault(); buscar($("f-q").value);
+    const s = $("f-sum") || box; if (s) s.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (mobile()) $("f-q").blur();
+  });
 
   const clearAll = () => { Object.assign(state, { barrio: "", rentaMin: 0, soloVerif: false, soloRenta: false, soloRefac: false, soloAmob: false, ingreso: null, hasta: null, dorm: "", q: "" }); limit = PAGE; render(); };
   document.addEventListener("click", (e) => {
@@ -391,10 +404,14 @@ function init(data) {
     if (!t) return;
     const cl = t.closest("[data-clear]");
     if (cl) { if (cl.closest("#f-sum")) M.unset([...$("f-sum").querySelectorAll(".f-chip")], clearAll); else clearAll(); return; }
+    const sq = t.closest("[data-setq]");
+    if (sq) { buscar(sq.dataset.setq); return; }
+    if (t.closest("[data-alq]")) { alDesdeLista(e); return; }
     const u = t.closest("[data-unset]");
     if (u) {
       const k = u.dataset.unset;
       M.unset([u], () => {
+        if (k.startsWith("q:")) state.q = quitarParte(state.q, Number(k.slice(2)));
         ({ q: () => (state.q = ""), barrio: () => (state.barrio = ""), hasta: () => (state.hasta = null), dorm: () => (state.dorm = ""),
           renta: () => (state.rentaMin = 0), activa: () => (state.soloRenta = false), verif: () => (state.soloVerif = false), refaccionar: () => (state.soloRefac = false), amoblada: () => (state.soloAmob = false), ingreso: () => (state.ingreso = null) })[k]?.();
         limit = PAGE; render();

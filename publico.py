@@ -1,10 +1,10 @@
 import hashlib, json, re, sys
 from datetime import date
 
-# Reglas de publicación (nov. 2026): solo 10 barrios, vencimiento a 45 días, dudosas al panel y tope de 80.
+# Reglas de publicación (nov. 2026): solo 10 barrios, vencimiento a 45 días, dudosas al panel y tope de 100 (dic. 2026).
 BARRIOS_SITIO = ["Nueva Córdoba", "General Paz", "Centro", "Güemes", "Alberdi", "Alto Alberdi", "Cofico", "Alta Córdoba", "Manantiales", "Docta"]
 DIAS_VENCE = 45
-TOPE = 80
+TOPE = 100
 DESC_DUDOSO = -50      # descuento más fuerte que esto: a revisar
 RENTA_DUDOSA = 15      # renta bruta estimada mayor a esto: a revisar
 NETO = 0.8367

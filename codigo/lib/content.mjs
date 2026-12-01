@@ -134,8 +134,8 @@ export function faqs(ref, items, ctx) {
     esc("El recupero estimado son los años de alquiler neto que hacen falta para recuperar esa inversión total, sin contar la valorización de la propiedad ni los aumentos del alquiler. Es una estimación: antes de ofertar conviene revisar expensas, impuestos y estado con números reales."),
   ]);
   add("¿Cada cuánto se actualiza la lista y por qué algunas propiedades dejan de aparecer?", [
-    esc("La lista se actualiza todos los días a la mañana. Para que sea fácil de recorrer, muestro como máximo 80 oportunidades, en los diez mejores barrios para invertir en Córdoba: Nueva Córdoba, General Paz, Centro, Güemes, Alberdi, Alto Alberdi, Cofico, Alta Córdoba, Manantiales y Docta."),
-    esc("Cada propiedad se muestra hasta 45 días desde que la publico, salvo las que verifiqué en persona. Si hay más de 80 que cumplen el criterio, quedan las de mejor combinación de descuento, rentabilidad estimada y novedad. Las que tienen un dato que parece un error de carga (un descuento mayor al 50% o una rentabilidad bruta estimada mayor al 15%) no se publican hasta que las reviso."),
+    esc("La lista se actualiza todos los días a la mañana. Para que sea fácil de recorrer, muestro como máximo 100 oportunidades, en los diez mejores barrios para invertir en Córdoba: Nueva Córdoba, General Paz, Centro, Güemes, Alberdi, Alto Alberdi, Cofico, Alta Córdoba, Manantiales y Docta."),
+    esc("Cada propiedad se muestra hasta 45 días desde que la publico, salvo las que verifiqué en persona. Si hay más de 100 que cumplen el criterio, quedan las de mejor combinación de descuento, rentabilidad estimada y novedad. Las que tienen un dato que parece un error de carga (un descuento mayor al 50% o una rentabilidad bruta estimada mayor al 15%) no se publican hasta que las reviso."),
     esc("Que una propiedad deje de aparecer no siempre significa que se vendió: si te interesó alguna, escribime con su código y te cuento cómo sigue."),
   ]);
   add("¿Qué significa «Verificada por Martín»?", [

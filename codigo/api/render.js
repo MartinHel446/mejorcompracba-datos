@@ -83,6 +83,7 @@ const crumbsLD = (trail) => ({
   itemListElement: trail.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.name, item: SITE + t.path })),
 });
 
+const SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const FILTER_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>';
 
 function filtersBar({ tabs, barrioSel, all, st, n }) {
@@ -98,12 +99,16 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
   const rmin = opt([["0", "Cualquiera"], ["6", "6% o más"], ["7", "7% o más"], ["8", "8% o más"]], st.rentaMin);
   const nActive = C.activeFilters(st).length;
   const hayVerif = all.some((p) => p.verificada);
-  return `<div class="bar">
+  return `<form class="buscador" role="search" method="get" id="buscador">
+      <label for="f-q">¿Qué estás buscando?</label>
+      <div class="bq-row">${SEARCH_SVG}<input id="f-q" name="q" type="search" placeholder="Ej.: 2 dormitorios en Nueva Córdoba hasta 90 mil" value="${esc(st.q)}" maxlength="120" autocomplete="off" enterkeyhint="search"><button type="submit" class="btn-pri bq-go">Buscar</button></div>
+      <p class="bq-hint">Escribilo como se lo dirías a Martín: tipo, barrio, dormitorios, presupuesto, «con renta», «a refaccionar» o «amoblado». También el código (BM-…) o una calle.</p>
+    </form>
+    <div class="bar">
       ${tabsHTML}
       <div class="f-back" id="f-back" hidden></div>
       <div class="filters" id="f-panel" role="group" aria-label="Filtros">
         <div class="f-head"><b>Filtros</b><button type="button" class="f-x" id="f-x" aria-label="Cerrar filtros">×</button></div>
-        <div class="field f-q"><label for="f-q">Buscar por código o calle</label><input id="f-q" type="search" placeholder="Ej.: BM-1A2B3C o Chacabuco" value="${esc(st.q)}" autocomplete="off" enterkeyhint="search"></div>
         <div class="field"><label for="f-orden">Ordenar por</label><select id="f-orden">${ord}</select></div>
         ${barrioSel ? `<div class="field"><label for="f-barrio">Barrio</label><select id="f-barrio">${C.barrioOptions(all, st).html}</select></div>` : ""}
         <div class="field"><label for="f-hasta">Presupuesto hasta</label><select id="f-hasta">${hasta}</select></div>
@@ -120,7 +125,7 @@ function filtersBar({ tabs, barrioSel, all, st, n }) {
 
 function listBlock(all, st, ctx, empty) {
   const list = C.filtered(all, st, ctx);
-  const { cards, more } = C.listHTML(list, C.PAGE, ctx, empty && !C.activeFilters(st).length ? empty : C.emptyMsg(st, all.length));
+  const { cards, more } = C.listHTML(list, C.PAGE, ctx, empty && !C.activeFilters(st).length ? empty : C.emptyMsg(st, all.length, all, ctx));
   return { n: list.length, html: `<div class="list" id="list">${cards}</div>\n    <div class="more-wrap" id="more-wrap">${more}</div>\n    <div class="al-like-wrap"><a class="al-like" id="al-like" href="#alerta">${BELL}Avisame cuando entren propiedades como estas</a></div>` };
 }
 

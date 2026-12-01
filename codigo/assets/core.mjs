@@ -139,18 +139,185 @@ export const INGRESOS = [1, 7, 15, 30];
 export const INGRESO_TXT = { 1: "Ingresaron hoy", 7: "Ingresaron en los últimos 7 días", 15: "Ingresaron en los últimos 15 días", 30: "Ingresaron en los últimos 30 días" };
 export const HASTA = [40000, 60000, 80000, 100000, 150000, 200000, 300000];
 
-function matchQ(p, q) {
-  const t = norm(q).trim().replace(/\s+/g, " ");
-  if (!t) return true;
-  const code = t.replace(/^bm[-\s]?/, "");
-  if (/^[0-9a-f]{6}$/.test(code)) return p.id === "bm-" + code;
-  return norm(p.titulo + " " + p.barrio + " " + p.id).includes(t);
+// ---------- Buscador en lenguaje natural ----------
+// Interpreta lo que escribe el cliente ("2 dormitorios en Nueva Córdoba hasta 90 mil con renta") con reglas fijas,
+// en el navegador y en el servidor, sin llamar a ninguna API. Lo que no entiende lo busca como código o calle.
+const NUMS = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
+const N1 = "(\\d|un|uno|una|dos|tres|cuatro|cinco|seis)";
+const DORMW = "(dormitorios?|dorms?\\.?|habitaciones?|hab\\.?|cuartos?|piezas?|ambientes?|amb\\.?)";
+const CUR = "(?:usd|u\\$s|us\\$|u\\$d|uss|dolares|dolar|dls|\\$)";
+const NUM = "(\\d{1,3}(?:[.,]\\d{3})+|\\d+(?:[.,]\\d+)?)";
+const MULT = "(mil|k|lucas|millones|millon)";
+const NO_DORM = "(?!\\s*(?:dorm|hab|amb|cuarto|pieza|m2|mts|metros|m²))";
+const AMT = `(?:${CUR}\\s*)?${NUM}\\s*${MULT}?\\b${NO_DORM}(?:\\s*${CUR})?`;
+const BARRIO_RX = [
+  ["alto\\s+alberdi", "Alto Alberdi"], ["alta\\s+(?:cordoba|cba)", "Alta Córdoba"],
+  ["(?:nueva|nva\\.?)\\s*(?:cordoba|cba)", "Nueva Córdoba"], ["(?:general|gral\\.?)\\s*paz", "General Paz"],
+  ["micro\\s*centro|centro", "Centro"], ["guemes", "Güemes"], ["alberdi", "Alberdi"], ["cofico", "Cofico"],
+  ["manantiales", "Manantiales"], ["docta", "Docta"],
+];
+const PALABRAS_VACIAS = new Set(("busco buscando quiero queria necesito estoy me nos interesa interesan gustaria tienen tenes hay algo alguna algun " +
+  "un una unos unas el la los las lo de del en por para con sin y o a al que cerca zona barrio barrios cordoba cba capital ciudad " +
+  "propiedad propiedades inmueble inmuebles opcion opciones oportunidad oportunidades venta vendo comprar compra invertir inversion inversor " +
+  "precio presupuesto plata usd dolares dolar mil maximo minimo hasta desde mas menos ideal tipo bueno buena barato barata economico economica " +
+  "lindo linda nuevo nueva grande chico chica dormitorio dormitorios ambiente ambientes muy bien ver si renta rentabilidad alquilar alquiler rentar").split(" "));
+const TIPO_TXT = { depto: "Departamento", casa: "Casa", terreno: "Terreno" };
+const DORM_CHIP = { 0: "Monoambiente", 1: "1 dormitorio", 2: "2 dormitorios", 3: "3 o más dormitorios" };
+
+function monto(n, mult, enPrecio = true) {
+  let s = String(n);
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, ""); else s = s.replace(",", ".");
+  let v = Number(s);
+  if (!isFinite(v)) return null;
+  if (mult === "millon" || mult === "millones") v *= 1e6;
+  else if (mult) v *= 1000;
+  else if (enPrecio && v < 1000) v *= 1000;
+  return Math.round(v);
+}
+const dormsLabel = (ds) => {
+  if (ds.length === 1) return DORM_CHIP[ds[0]];
+  const hastaTres = ds[ds.length - 1] === 3 && ds.every((d, i) => i === 0 || d === ds[i - 1] + 1);
+  if (hastaTres) return ds[0] === 0 ? "Cualquier cantidad de dormitorios" : `${ds[0]} o más dormitorios`;
+  return ds.map((d) => d === 0 ? "monoambiente" : String(d)).join(" o ").replace(/^m/, "M") + (ds.some((d) => d > 0) ? " dormitorios" : "");
+};
+const nDorm = (x) => NUMS[x] ?? Number(x);
+const dormDe = (n, palabra) => Math.max(0, Math.min(3, /^amb/.test(palabra) ? n - 1 : n));
+
+export function interpretarBusqueda(texto) {
+  const orig = String(texto || "").normalize("NFC");
+  const t0 = norm(orig);
+  let t = t0;
+  const r = { tipo: null, barrios: [], dorms: [], precioMin: null, precioMax: null, soloRenta: false, soloRefac: false, soloAmob: false, soloVerif: false, codigo: null, palabras: [], texto: "", partes: [] };
+  // Cada regla marca lo que entendió (y lo borra del texto, para que no se interprete dos veces).
+  const regla = (rx, fn) => {
+    const re = new RegExp(rx, "g");
+    t = t.replace(re, (...m) => {
+      const off = m[m.length - 2], full = m[0];
+      const pt = fn(m.slice(1, -2));
+      if (pt === false) return full;
+      if (pt) r.partes.push({ ...pt, rangos: [...(pt.k === "precio" ? r._prevPrecio || [] : []), [off, off + full.length]] });
+      return " ".repeat(full.length);
+    });
+  };
+  const fmtM = (v) => "USD " + v.toLocaleString("es-AR");
+  const setPrecio = (min, max) => {
+    if (min && max && min > max) [min, max] = [max, min];
+    r.precioMin = min || null; r.precioMax = max || null;
+    r._prevPrecio = r.partes.filter((p) => p.k === "precio").flatMap((p) => p.rangos);
+    r.partes = r.partes.filter((p) => p.k !== "precio");
+    return { k: "precio", label: min && max ? `${fmtM(min)} a ${fmtM(max)}` : max ? `Hasta ${fmtM(max)}` : `Desde ${fmtM(min)}` };
+  };
+  regla("\\bbm[-\\s]?([0-9a-f]{6})\\b", ([c]) => { r.codigo = c; return { k: "codigo", label: "BM-" + c.toUpperCase() }; });
+  regla(`\\bentre\\s+${AMT}\\s+(?:y|a)\\s+${AMT}`, ([a, ma, b, mb]) => setPrecio(monto(a, ma || mb), monto(b, mb)));
+  regla(`\\b(?:de|desde)\\s+${AMT}\\s+(?:a|hasta)\\s+${AMT}`, ([a, ma, b, mb]) => setPrecio(monto(a, ma || mb), monto(b, mb)));
+  regla(`\\b(?:hasta|menos\\s+de|maximo|max\\.?|no\\s+mas\\s+de|tope(?:\\s+de)?|por\\s+debajo\\s+de|debajo\\s+de|a\\s+lo\\s+sumo|presupuesto(?:\\s+de)?(?:\\s+hasta)?|con)\\s+${AMT}`,
+    ([a, m]) => setPrecio(r.precioMin, monto(a, m)));
+  regla(`\\b(?:desde|mas\\s+de|minimo|min\\.?|a\\s+partir\\s+de|arriba\\s+de|por\\s+encima\\s+de)\\s+${AMT}`, ([a, m]) => setPrecio(monto(a, m), r.precioMax));
+  // Montos sueltos: "90 mil", "usd 90000", "90.000 dólares" o un número grande se toman como presupuesto máximo.
+  regla(`(?:${CUR}\\s*${NUM}\\s*${MULT}?\\b|\\b${NUM}\\s*${MULT}\\b(?:\\s*${CUR})?|\\b${NUM}\\s*${CUR})${NO_DORM}`, ([a1, m1, a2, m2, a3]) =>
+    setPrecio(r.precioMin, a1 ? monto(a1, m1) : a2 ? monto(a2, m2) : monto(a3, null)));
+  regla(`\\b(\\d{2}(?:[.,]\\d{3})+|\\d{5,7})\\b${NO_DORM}`, ([a]) => { const v = monto(a, null, false); return v >= 15000 ? setPrecio(r.precioMin, v) : false; });
+  const addDorms = (ds, label) => { r.dorms = [...new Set([...r.dorms, ...ds])].sort(); return { k: "dorms", label }; };
+  regla(`\\b${N1}\\s*(?:o|a|y|-|/)\\s*${N1}\\s*${DORMW}`, ([a, b, w]) => {
+    let x = dormDe(nDorm(a), w), y = dormDe(nDorm(b), w); if (x > y) [x, y] = [y, x];
+    const ds = []; for (let i = x; i <= y; i++) ds.push(i);
+    return addDorms(ds, dormsLabel(ds));
+  });
+  regla(`\\b${N1}\\s*(?:\\+|o\\s+mas|y\\s+mas|o\\s+más)\\s*${DORMW}|\\b${N1}\\s*${DORMW}\\s*(?:o\\s+mas|y\\s+mas|\\+)`, ([a, w, a2, w2]) => {
+    const x = dormDe(nDorm(a || a2), w || w2); const ds = []; for (let i = x; i <= 3; i++) ds.push(i);
+    return addDorms(ds, x >= 3 ? DORM_CHIP[3] : `${x} o más dormitorios`);
+  });
+  regla(`\\b${N1}\\s*${DORMW}(?=\\s|$|[.,;])`, ([a, w]) => { const d = dormDe(nDorm(a), w); return addDorms([d], DORM_CHIP[d]); });
+  regla("\\b(?:monoambientes?|monoamb|mono)\\b", () => addDorms([0], DORM_CHIP[0]));
+  regla("\\b(?:departamentos?|departamentitos?|deptos?|dptos?|dto|depas?)\\b", () => { r.tipo = "depto"; return { k: "tipo", label: TIPO_TXT.depto }; });
+  regla("\\b(?:casas?|casitas?|chalets?)\\b", () => { r.tipo = "casa"; return { k: "tipo", label: TIPO_TXT.casa }; });
+  regla("\\b(?:terrenos?|lotes?)\\b", () => { r.tipo = "terreno"; return { k: "tipo", label: TIPO_TXT.terreno }; });
+  for (const [rx, b] of BARRIO_RX) regla(`\\b(?:${rx})\\b`, () => { if (r.barrios.includes(b)) return null; r.barrios.push(b); return { k: "barrio", label: b }; });
+  regla("\\b(?:(?:vendid[oa]s?\\s+)?alquilad[oa]s?|con\\s+renta(?:\\s+activa)?|renta\\s+activa|rentando|con\\s+inquilin[oa]s?|inquilin[oa]\\s+incluid[oa]|con\\s+contrato(?:\\s+vigente)?)\\b",
+    () => { if (r.soloRenta) return null; r.soloRenta = true; return { k: "renta", label: "Con renta activa" }; });
+  regla("\\b(?:(?:a|para)\\s+(?:refaccionar|reciclar|remodelar|renovar|reformar|arreglar)|refaccionar|reciclar|remodelar)\\b",
+    () => { if (r.soloRefac) return null; r.soloRefac = true; return { k: "refac", label: "Para refaccionar" }; });
+  regla("\\b(?:amoblad[oa]s?|amueblad[oa]s?|con\\s+muebles)\\b", () => { if (r.soloAmob) return null; r.soloAmob = true; return { k: "amob", label: "Amobladas" }; });
+  regla("\\b(?:verificad[oa]s?)(?:\\s+por\\s+martin)?\\b", () => { if (r.soloVerif) return null; r.soloVerif = true; return { k: "verif", label: "Verificadas" }; });
+  // Lo que queda: palabras para buscar en la calle, el barrio o la descripción.
+  const re = /[a-z0-9ñ]+/g; let m; const resto = [];
+  while ((m = re.exec(t))) { const w = m[0]; if (PALABRAS_VACIAS.has(w) || (w.length < 2 && !/\d/.test(w))) continue; resto.push([w, m.index]); }
+  if (!r.codigo && !r.partes.length && resto.length === 1 && /^[0-9a-f]{6}$/.test(resto[0][0]) && /\d/.test(resto[0][0]) && /[a-f]/.test(resto[0][0])) {
+    r.codigo = resto[0][0]; r.partes.push({ k: "codigo", label: "BM-" + r.codigo.toUpperCase(), rangos: [[resto[0][1], resto[0][1] + 6]] }); resto.length = 0;
+  }
+  r.palabras = resto.map(([w]) => w);
+  r.texto = r.palabras.join(" ");
+  delete r._prevPrecio;
+  r.partes.sort((a, b) => a.rangos[0][0] - b.rangos[0][0]);
+  if (resto.length) r.partes.push({ k: "texto", label: `“${r.texto}”`, rangos: resto.map(([w, i]) => [i, i + w.length]) });
+  return r;
+}
+
+// Saca de la búsqueda la parte i (al tocar la cruz de un chip) y devuelve el texto que queda.
+export function quitarParte(q, i) {
+  const s = String(q || "").normalize("NFC"), b = interpretarBusqueda(s), pt = b.partes[i];
+  if (!pt) return s;
+  const base = s.length === norm(s).length ? s : norm(s);
+  const chars = [...base.split("")];
+  for (const [a, z] of pt.rangos) for (let k = a; k < z; k++) chars[k] = " ";
+  return chars.join("").replace(/\s+([,.;])/g, "$1").replace(/\s+/g, " ")
+    .replace(/\b(en|con|de|y|o|a)\s+(?=(en|con|de|y|o|a|hasta|desde|entre|menos|mas|más)\b)/gi, "")
+    .replace(/^\s*(en|con|de|y|o|a)\b/i, "").replace(/\b(en|con|de|y|o|a|hasta|desde)\s*$/i, "").replace(/\s+/g, " ").trim();
+}
+
+const hayDe = (p) => norm([p.titulo, p.barrio, p.id, tipoNombre(p), p.resumen].join(" "));
+const tienePalabra = (hay, w) => new RegExp("(^|[^a-z0-9])" + w.replace(/[^a-z0-9ñ]/g, "")).test(hay);
+
+// Aplica la búsqueda a una lista. Las palabras que no aparecen en ninguna propiedad se ignoran
+// (salvo que sea lo único que se escribió: ahí no hay resultados, como antes).
+// Palabras de cada búsqueda que no aparecen en ninguna propiedad (para mostrarlas en el chip).
+const IGNORADAS = new Map();
+export function aplicarBusqueda(list, b, todas) {
+  const conocidas = b.palabras.filter((w) => (todas || list).some((p) => tienePalabra(hayDe(p), w)));
+  if (IGNORADAS.size > 50) IGNORADAS.clear();
+  IGNORADAS.set(b.palabras.join(" "), { conocidas, ignoradas: b.palabras.filter((w) => !conocidas.includes(w)) });
+  const soloTexto = !b.partes.some((p) => p.k !== "texto");
+  if (soloTexto && b.palabras.length && !conocidas.length) return [];
+  return list.filter((p) => {
+    if (b.codigo) return p.id === "bm-" + b.codigo;
+    if (b.tipo && p.tipo !== b.tipo) return false;
+    if (b.barrios.length && !b.barrios.includes(p.barrio)) return false;
+    if (b.dorms.length && (p.tipo === "terreno" || p.dorm == null || !b.dorms.includes(Math.min(Number(p.dorm), 3)))) return false;
+    if (b.precioMax && !(p.precio != null && p.precio <= b.precioMax)) return false;
+    if (b.precioMin && !(p.precio != null && p.precio >= b.precioMin)) return false;
+    if (b.soloRenta && !(p.alquilada || p.alquilerReal)) return false;
+    if (b.soloRefac && p.refaccionar !== true) return false;
+    if (b.soloAmob && p.amoblada !== true) return false;
+    if (b.soloVerif && !p.verificada) return false;
+    if (conocidas.length) { const h = hayDe(p); if (!conocidas.every((w) => tienePalabra(h, w))) return false; }
+    return true;
+  });
+}
+
+// Cuando la búsqueda no da resultados: sugiere aflojar el filtro más restrictivo y ofrece la alerta.
+function sugerencias(st, items, ctx) {
+  const b = interpretarBusqueda(st.q), out = [];
+  b.partes.forEach((pt, i) => {
+    const sinEsta = quitarParte(st.q, i);
+    if (pt.k === "precio" && b.precioMax) {
+      const sinPrecio = filtered(items, { ...st, q: sinEsta }, ctx).filter((p) => p.precio != null && p.precio > b.precioMax && (!b.precioMin || p.precio >= b.precioMin)).sort((x, y) => x.precio - y.precio);
+      if (!sinPrecio.length) return;
+      const tope = Math.ceil(sinPrecio[Math.min(2, sinPrecio.length - 1)].precio / 5000) * 5000;
+      const n = filtered(items, { ...st, q: (sinEsta + " hasta " + tope).trim() }, ctx).length;
+      if (n) out.push({ n, q: (sinEsta + " hasta " + tope).trim(), txt: `Hay ${n} si subís el presupuesto a USD ${tope.toLocaleString("es-AR")}` });
+      return;
+    }
+    if (pt.k === "codigo") return;
+    const n = filtered(items, { ...st, q: sinEsta || " " }, ctx).length;
+    if (n) out.push({ n, q: sinEsta, txt: `Hay ${n} si sacás «${pt.label.replace(/[“”]/g, "")}»` });
+  });
+  return out.sort((x, y) => y.n - x.n).slice(0, 2);
 }
 
 export function filtered(items, st, ctx) {
-  // Si se busca por código o calle, se busca en todos los tipos.
+  // Si se escribe una búsqueda, se busca en todos los tipos (salvo que la búsqueda diga cuál).
   let list = items.filter((p) => st.q || !st.tipo || p.tipo === st.tipo);
-  if (st.q) list = list.filter((p) => matchQ(p, st.q));
+  if (st.q) list = aplicarBusqueda(list, interpretarBusqueda(st.q), items);
   if (st.barrio) list = list.filter((p) => p.barrio === st.barrio);
   if (st.hasta) list = list.filter((p) => p.precio != null && p.precio <= st.hasta);
   if (st.dorm != null && st.dorm !== "" && st.tipo !== "terreno") list = list.filter((p) => p.tipo !== "terreno" && p.dorm != null && (Number(st.dorm) >= 3 ? p.dorm >= 3 : p.dorm === Number(st.dorm)));
@@ -170,9 +337,18 @@ export function filtered(items, st, ctx) {
   return list.sort((a, b) => key(a) - key(b) || (descuento(a) ?? 999) - (descuento(b) ?? 999));
 }
 
-export function emptyMsg(st, total) {
+export function emptyMsg(st, total, items, ctx) {
   if (!total) return "Todavía no hay oportunidades cargadas. La lista se completa cada mañana.";
-  if (st.q) return `No encontré nada con “${esc(st.q)}”. Revisá el código (tiene 6 letras y números, por ejemplo BM-1A2B3C) o probá con el nombre de la calle.`;
+  if (st.q) {
+    const b = interpretarBusqueda(st.q);
+    const alerta = `<a class="btn-wa al-q" href="#alerta" data-alq>${WA_SVG}Avisame por WhatsApp cuando entre algo así</a>`;
+    if (b.codigo) return `No encontré la propiedad ${esc("BM-" + b.codigo.toUpperCase())}. Puede que ya se haya vendido o dado de baja: escribime con el código y te cuento.`;
+    if (!b.partes.some((p) => p.k !== "texto")) return `No encontré nada con “${esc(st.q)}”. Probá con el barrio, la cantidad de dormitorios o el presupuesto (por ejemplo: 2 dormitorios en Nueva Córdoba hasta 90 mil), con el código (BM-1A2B3C) o con el nombre de la calle.<div class="sug">${alerta}</div>`;
+    const sug = items ? sugerencias(st, items, ctx) : [];
+    return `<b class="sug-t">No hay oportunidades con eso hoy.</b>` +
+      (sug.length ? `<div class="sug">${sug.map((x) => `<button type="button" class="f-sug" data-setq="${esc(x.q)}">${esc(x.txt)}</button>`).join("")}</div>` : "") +
+      `<div class="sug"><span>Si querés, te aviso cuando entre una:</span>${alerta}</div>`;
+  }
   if (st.ingreso) return "No entraron oportunidades en ese período con estos filtros. Probá con un período más largo o con menos filtros.";
   if (st.soloAmob) return `Hoy no hay opciones amobladas con estos filtros. Probá con menos filtros o escribime por WhatsApp y te aviso cuando entre una.`;
   if (st.soloRefac) return `Hoy no hay ${(st.tipo ? TIPOS[st.tipo] : "propiedades").toLowerCase()} para refaccionar con estos filtros. Probá con menos filtros o <a href="${waRefac()}" target="_blank" rel="noopener">escribime por WhatsApp</a> y te aviso cuando entre una.`;
@@ -197,7 +373,7 @@ export function stateFromParams(q, def, items) {
   st.soloRefac = g("refaccionar") === "1";
   st.soloAmob = g("amoblada") === "1";
   const ig = Number(g("ingreso")); if (INGRESOS.includes(ig)) st.ingreso = ig;
-  st.q = g("q").slice(0, 60);
+  st.q = g("q").slice(0, 120);
   return st;
 }
 export function paramsFromState(st, def) {
@@ -220,7 +396,14 @@ export function paramsFromState(st, def) {
 // Filtros activos como chips que se pueden quitar de a uno.
 export function activeFilters(st) {
   const f = [];
-  if (st.q) f.push(["q", `“${st.q}”`]);
+  if (st.q) {
+    const b = interpretarBusqueda(st.q);
+    const ig = IGNORADAS.get(b.palabras.join(" "));
+    const lab = (pt) => pt.k !== "texto" || !ig || !ig.ignoradas.length ? pt.label
+      : ig.conocidas.length ? `“${ig.conocidas.join(" ")}”` : `“${ig.ignoradas.join(" ")}” (no lo encontré)`;
+    if (b.partes.length) b.partes.forEach((pt, i) => f.push(["q:" + i, lab(pt)]));
+    else f.push(["q", `“${st.q}”`]);
+  }
   if (st.barrio) f.push(["barrio", st.barrio]);
   if (st.hasta) f.push(["hasta", "Hasta " + fmtUSD(st.hasta)]);
   if (st.dorm !== "" && st.dorm != null && st.tipo !== "terreno") f.push(["dorm", DORM_TXT[st.dorm]]);

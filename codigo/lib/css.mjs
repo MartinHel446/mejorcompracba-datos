@@ -544,4 +544,29 @@ a.top-card { color: inherit; text-decoration: none; }
 .al-like svg { width: 17px; height: 17px; flex: none; }
 .al-like:hover { filter: brightness(.97); }
 .f-main .al-like { margin-top: 10px; }
+/* Buscador en lenguaje natural: arriba de las pestañas, visible también en el celular. */
+.buscador { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 18px; min-width: 0; max-width: 100%; }
+.buscador > * { min-width: 0; }
+.buscador > label { font: 600 16px var(--font-sans); color: var(--ink); }
+.bq-row { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; padding: 6px 6px 6px 14px; box-shadow: var(--shadow); transition: border-color .15s ease; }
+.bq-row:focus-within { border-color: var(--olive); }
+.bq-row > svg { width: 20px; height: 20px; flex: none; color: var(--muted); }
+.bq-row input { flex: 1; min-width: 0; border: 0; background: transparent; font: 500 16px var(--font-sans); color: var(--ink); padding: 8px 0; min-height: 44px; outline: none; }
+.bq-row input::placeholder { color: var(--muted); opacity: .85; }
+.bq-row input::-webkit-search-cancel-button { cursor: pointer; }
+.bq-row .bq-go { flex: none; min-height: 44px; padding: 10px 20px; border-radius: 12px; }
+.bq-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.empty .sug-t { display: block; color: var(--ink); font-size: 16px; margin-bottom: 12px; }
+.empty .sug { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; margin-top: 12px; }
+.f-sug { appearance: none; border: 1px solid var(--olive); background: var(--olive-soft); color: var(--olive-text); font: 500 14px var(--font-sans); padding: 9px 14px; border-radius: 999px; cursor: pointer; min-height: 44px; }
+.f-sug:hover { filter: brightness(.97); }
+.empty .al-q { width: auto; max-width: 100%; white-space: normal; box-sizing: border-box; }
+.empty .sug > * { max-width: 100%; }
+@media (max-width: 680px) {
+  .buscador { margin-bottom: 14px; }
+  .buscador > label { font-size: 15px; }
+  .bq-row { padding-left: 12px; }
+  .bq-row .bq-go { padding: 10px 14px; }
+  .bq-hint { font-size: 12.5px; }
+}
 `;
