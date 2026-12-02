@@ -449,8 +449,8 @@ function mapaHTML(p) {
 }
 
 // ---------- Publicación original: se muestra después de que la persona deja nombre y WhatsApp ----------
-// El botón aparece solo cuando la planilla de consultas está conectada (CONSULTAS_URL) y hay link cifrado.
-const origOn = (p) => Boolean(p.enlace && process.env.CONSULTAS_URL && process.env.ENLACES_KEY);
+// El botón aparece solo cuando hay dónde guardar la consulta (almacenamiento Blob o planilla) y hay link cifrado.
+const origOn = (p) => Boolean(p.enlace && process.env.ENLACES_KEY && (process.env.BLOB_READ_WRITE_TOKEN || process.env.CONSULTAS_URL));
 function origDialog(p) {
   const cod = p.id.toUpperCase();
   return `<dialog class="orig-dlg" id="orig-dlg" aria-labelledby="orig-h">
@@ -899,6 +899,7 @@ export function GET(request) {
   const q = new URLSearchParams(u.search);
   const p = q.get("p") ?? u.pathname.replace(/^\/api\/render\/?/, "");
   q.delete("p");
+  if (p === "consultas") return listarConsultas(q);
   return route(p, q);
 }
 export const HEAD = GET;
@@ -948,14 +949,46 @@ async function consulta(request) {
     origen: [b.pagina, b.referrer && "desde " + String(b.referrer).slice(0, 200), b.utm && Object.keys(b.utm).length ? JSON.stringify(b.utm).slice(0, 300) : ""].filter(Boolean).join(" · "),
   };
   console.log("CONSULTA " + JSON.stringify({ ...fila, token: undefined }));
+  const guardada = await guardarConsulta({ ...fila, token: undefined });
   const dest = process.env.CONSULTAS_URL;
   if (dest) {
     try {
       const r = await fetch(dest, { method: "POST", headers: { "content-type": "text/plain;charset=utf-8" }, body: JSON.stringify(fila), redirect: "follow", signal: AbortSignal.timeout(7000) });
       if (!r.ok) console.error("CONSULTA planilla HTTP " + r.status);
     } catch (e) { console.error("CONSULTA planilla", e.message); }
-  } else console.error("CONSULTA sin CONSULTAS_URL: la consulta quedó solo en el log");
+  } else if (!guardada) console.error("CONSULTA sin almacenamiento: la consulta quedó solo en el log");
   return resp({ ok: true, url });
+}
+// Almacenamiento privado de consultas (Vercel Blob). La tarea diaria las lee con ?p=consultas&clave=... y las pasa a la planilla y al panel.
+async function blobLib() { try { return await import("@vercel/blob"); } catch (e) { console.error("CONSULTA sin @vercel/blob", e.message); return null; } }
+async function guardarConsulta(fila) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return false;
+  const B = await blobLib(); if (!B) return false;
+  const id = new Date().toISOString().replace(/[:.]/g, "-") + "-" + crypto.randomBytes(3).toString("hex");
+  try {
+    await B.put("consultas/" + id + ".json", JSON.stringify({ id, ...fila }), { access: "private", addRandomSuffix: false, contentType: "application/json" });
+    return true;
+  } catch (e) { console.error("CONSULTA blob", e.message); return false; }
+}
+async function listarConsultas(q) {
+  const clave = process.env.CONSULTAS_TOKEN;
+  if (!clave || q.get("clave") !== clave) return resp({ error: "No autorizado." }, 401);
+  const B = await blobLib(); if (!B) return resp({ error: "Sin almacenamiento." }, 500);
+  const desde = q.get("desde") || "";
+  const out = []; let cursor;
+  do {
+    const r = await B.list({ prefix: "consultas/", limit: 1000, cursor });
+    for (const b of r.blobs) {
+      if (desde && b.pathname < "consultas/" + desde) continue;
+      try {
+        const g = await B.get(b.url, { access: "private", useCache: false });
+        if (g && g.stream) out.push(JSON.parse(await new Response(g.stream).text()));
+      } catch (e) { out.push({ id: b.pathname, error: e.message }); }
+    }
+    cursor = r.hasMore ? r.cursor : undefined;
+  } while (cursor);
+  out.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  return resp({ total: out.length, consultas: out });
 }
 export async function POST(request) {
   const u = new URL(request.url);
