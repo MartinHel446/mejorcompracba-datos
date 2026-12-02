@@ -569,4 +569,27 @@ a.top-card { color: inherit; text-decoration: none; }
   .bq-row .bq-go { padding: 10px 14px; }
   .bq-hint { font-size: 12.5px; }
 }
+
+/* Publicación original: botón y formulario */
+.btn-orig { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--surface); color: var(--olive-text); border: 1.5px solid var(--olive); font: 600 14.5px var(--font-sans); padding: 9px 18px; border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.btn-orig:hover { background: var(--olive-soft); }
+#orig-send, #orig-link { background: var(--olive); color: var(--olive-ink); border-color: var(--olive); }
+#orig-send:hover, #orig-link:hover { filter: brightness(1.08); background: var(--olive); }
+.btn-orig[disabled] { opacity: .6; cursor: wait; }
+.orig-dlg { border: 0; border-radius: 20px; padding: 26px 24px 20px; width: min(440px, calc(100vw - 32px)); box-shadow: 0 24px 60px rgba(18,38,30,.25); color: var(--ink); background: var(--surface); }
+.orig-dlg::backdrop { background: rgba(18,38,30,.45); }
+.orig-dlg h2 { margin: 0 0 6px; font-size: 21px; }
+.orig-sub { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; }
+.orig-f { display: grid; gap: 5px; font: 600 13.5px var(--font-sans); margin-bottom: 12px; }
+.orig-f input { font: 400 16px var(--font-sans); padding: 11px 13px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.orig-f input:focus { border-color: var(--olive); outline: none; }
+.orig-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.orig-chk { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; color: var(--ink); margin: 4px 0 12px; }
+.orig-chk input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--olive); flex: none; }
+.orig-err { color: #a23a1f; font-size: 13.5px; margin: 0 0 10px; }
+.orig-acts { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
+.orig-x { background: none; border: 0; color: var(--muted); font: 600 14px var(--font-sans); padding: 9px 10px; cursor: pointer; }
+.orig-ok .orig-acts { justify-content: flex-start; margin-bottom: 8px; }
+.orig-legal { font-size: 11.5px; color: var(--muted); margin: 12px 0 0; }
+@media (max-width: 560px) { .f-cta .btn-orig { width: 100%; } .orig-acts .btn-orig, .orig-acts .btn-wa { flex: 1 1 100%; } }
 `;

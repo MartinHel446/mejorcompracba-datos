@@ -1,6 +1,7 @@
 // Renderiza en el servidor todas las páginas HTML y el sitemap a partir de data.json.
 // Cada publicación diaria trae un data.json nuevo, así que las páginas quedan al día sin revalidación.
 import fs from "node:fs";
+import crypto from "node:crypto";
 import CSS from "../lib/css.mjs";
 import * as C from "../assets/core.mjs";
 import { introBarrio, introTipo, faqs, refsBarrio } from "../lib/content.mjs";
@@ -445,6 +446,73 @@ function mapaHTML(p) {
       </script>`;
 }
 
+// ---------- Publicación original: se muestra después de que la persona deja nombre y WhatsApp ----------
+// El botón aparece solo cuando la planilla de consultas está conectada (CONSULTAS_URL) y hay link cifrado.
+const origOn = (p) => Boolean(p.enlace && process.env.CONSULTAS_URL && process.env.ENLACES_KEY);
+function origDialog(p) {
+  const cod = p.id.toUpperCase();
+  return `<dialog class="orig-dlg" id="orig-dlg" aria-labelledby="orig-h">
+  <form id="orig-form" novalidate>
+    <h2 id="orig-h">Ver la publicación original</h2>
+    <p class="orig-sub">Dejame tu nombre y tu WhatsApp y te muestro el aviso de ${esc(cod)}. Así también te puedo avisar si baja de precio o si aparece algo parecido.</p>
+    <label class="orig-f">Nombre<input name="nombre" autocomplete="name" required maxlength="80"></label>
+    <label class="orig-f">WhatsApp<input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="351 123-4567" required maxlength="25"></label>
+    <label class="orig-hp" aria-hidden="true">No completar<input name="web" tabindex="-1" autocomplete="off"></label>
+    <label class="orig-chk"><input type="checkbox" name="acepto" required> <span>Acepto que Martín Helmbrecht me contacte por esta propiedad.</span></label>
+    <p class="orig-err" id="orig-err" role="alert" hidden></p>
+    <div class="orig-acts"><button type="button" class="orig-x" id="orig-cancel">Cancelar</button><button type="submit" class="btn-orig" id="orig-send">Ver la publicación</button></div>
+    <p class="orig-legal">Uso tus datos solo para responderte sobre propiedades. Si querés que los borre, escribime.</p>
+  </form>
+  <div class="orig-ok" id="orig-ok" hidden>
+    <h2>¡Listo!</h2>
+    <p class="orig-sub">Acá tenés la publicación original. Si querés, te ayudo a revisar los números o a coordinar la visita.</p>
+    <div class="orig-acts"><a class="btn-orig" id="orig-link" target="_blank" rel="noopener nofollow noreferrer">Abrir la publicación</a><a class="btn-wa" href="${esc(C.waProp(p))}" target="_blank" rel="noopener">${C.WA_SVG} Escribirme</a></div>
+    <button type="button" class="orig-x" id="orig-close">Cerrar</button>
+  </div>
+</dialog>
+<script>
+(function () {
+  var cod = ${json(p.id)}, dlg = document.getElementById("orig-dlg"), form = document.getElementById("orig-form"), err = document.getElementById("orig-err");
+  var send = document.getElementById("orig-send"), ok = document.getElementById("orig-ok"), link = document.getElementById("orig-link");
+  var K = "mcc-contacto";
+  function leer() { try { return JSON.parse(localStorage.getItem(K) || "{}"); } catch (e) { return {}; } }
+  function guardar(o) { try { localStorage.setItem(K, JSON.stringify(o)); } catch (e) {} }
+  function falla(t) { err.textContent = t; err.hidden = false; }
+  document.getElementById("orig-btn").addEventListener("click", function () {
+    var c = leer(); if (c.nombre) form.nombre.value = c.nombre; if (c.whatsapp) form.whatsapp.value = c.whatsapp; if (c.acepto) form.acepto.checked = true;
+    err.hidden = true; form.hidden = false; ok.hidden = true;
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+    try { window.dataLayer && dataLayer.push({ event: "ver_original_click", codigo: cod }); } catch (e) {}
+  });
+  function cerrar() { if (dlg.close) dlg.close(); else dlg.removeAttribute("open"); }
+  document.getElementById("orig-cancel").addEventListener("click", cerrar);
+  document.getElementById("orig-close").addEventListener("click", cerrar);
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault(); err.hidden = true;
+    var nombre = form.nombre.value.trim(), wa = form.whatsapp.value.trim(), dig = wa.replace(/\\D/g, "");
+    if (nombre.length < 2) return falla("Escribí tu nombre.");
+    if (dig.length < 8 || dig.length > 15) return falla("Revisá el número de WhatsApp (con código de área).");
+    if (!form.acepto.checked) return falla("Para ver la publicación tenés que aceptar que te contacte.");
+    send.disabled = true; send.textContent = "Un momento…";
+    var qs = new URLSearchParams(location.search), utm = {};
+    ["utm_source", "utm_medium", "utm_campaign", "fbclid", "gclid"].forEach(function (k) { if (qs.get(k)) utm[k] = qs.get(k); });
+    fetch("/api/render?p=consulta", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ codigo: cod, nombre: nombre, whatsapp: wa, acepto: true, web: form.web.value, pagina: location.pathname, referrer: document.referrer || "", utm: utm }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (x) {
+        send.disabled = false; send.textContent = "Ver la publicación";
+        if (!x.j || !x.j.url) return falla((x.j && x.j.error) || "No pude abrir la publicación. Probá de nuevo o escribime por WhatsApp.");
+        guardar({ nombre: nombre, whatsapp: wa, acepto: true });
+        link.href = x.j.url; form.hidden = true; ok.hidden = false;
+        try { window.dataLayer && dataLayer.push({ event: "consulta_publicacion", codigo: cod }); } catch (e) {}
+        try { window.fbq && fbq("track", "Lead", { content_ids: [cod], content_type: "home_listing" }); } catch (e) {}
+      })
+      .catch(function () { send.disabled = false; send.textContent = "Ver la publicación"; falla("No pude abrir la publicación. Probá de nuevo o escribime por WhatsApp."); });
+  });
+})();
+</script>`;
+}
+
 function ficha(d, ctx, p) {
   const all = items(d);
   const nombre = C.nombreProp(p);
@@ -487,8 +555,10 @@ function ficha(d, ctx, p) {
       ${C.simHTML(p, ctx)}
       <div class="f-cta">
         <a class="btn-wa" href="${esc(C.waProp(p))}" target="_blank" rel="noopener">${C.WA_SVG} Consultar esta propiedad</a>
+        ${origOn(p) ? `<button type="button" class="btn-orig" id="orig-btn">Ver la publicación original</button>` : ""}
         <span class="hint">Fotos, ubicación exacta y visita: te respondo personalmente · ${C.TEL}</span>
       </div>
+      ${origOn(p) ? origDialog(p) : ""}
       <a class="al-like" href="${esc(alertaURL(p))}">${BELL}Avisame de propiedades como esta</a>
       <div class="links"><button type="button" data-copy="${esc(p.id)}">Copiar link de esta propiedad</button><span class="code">Código <b>${esc(p.id.toUpperCase())}</b></span></div>
     </div>
@@ -830,3 +900,64 @@ export function GET(request) {
   return route(p, q);
 }
 export const HEAD = GET;
+
+// ---------- Consulta por la publicación original ----------
+// Recibe nombre y WhatsApp, guarda la consulta en la planilla de Google (Apps Script) y devuelve el link del aviso,
+// que viaja cifrado en data.json y solo se descifra acá con la clave privada guardada en Vercel (ENLACES_KEY).
+const resp = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+function descifrar(hex) {
+  const key = process.env.ENLACES_KEY;
+  if (!key || !hex) return null;
+  try {
+    const url = crypto.privateDecrypt({ key: key.replace(/\\n/g, "\n"), padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: "sha256" }, Buffer.from(hex, "hex")).toString("utf8");
+    return /^https:\/\//.test(url) ? url : null;
+  } catch (e) { console.error("CONSULTA descifrar", e.message); return null; }
+}
+function waNorm(w) {
+  let d = String(w || "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = d.slice(1);
+  if (d.length === 10) d = "549" + d;          // 351 1234567 -> 549 351 1234567
+  else if (d.length === 12 && d.startsWith("54") && d[2] !== "9") d = "549" + d.slice(2);
+  return d;
+}
+async function consulta(request) {
+  const origin = request.headers.get("origin");
+  if (origin && new URL(origin).host !== new URL(request.url).host) return resp({ error: "Origen no permitido." }, 403);
+  let b;
+  try { const t = await request.text(); if (t.length > 4000) return resp({ error: "Consulta demasiado larga." }, 413); b = JSON.parse(t); }
+  catch (e) { return resp({ error: "No pude leer la consulta." }, 400); }
+  if (b.web) return resp({ error: "No pude procesar la consulta." }, 400);   // campo trampa para robots
+  const nombre = String(b.nombre || "").trim().slice(0, 80), waRaw = String(b.whatsapp || "").trim().slice(0, 25), wa = waNorm(waRaw);
+  if (nombre.length < 2) return resp({ error: "Escribí tu nombre." }, 400);
+  if (wa.length < 8 || wa.length > 15) return resp({ error: "Revisá el número de WhatsApp (con código de área)." }, 400);
+  if (b.acepto !== true) return resp({ error: "Para ver la publicación tenés que aceptar que te contacte." }, 400);
+  const d = load(), ctx = context(d);
+  const p = items(d).find((x) => x.id === String(b.codigo || ""));
+  if (!p) return resp({ error: "Esta propiedad ya no está disponible. Escribime por WhatsApp y te cuento." }, 404);
+  const url = descifrar(p.enlace);
+  if (!url) return resp({ error: "No pude abrir la publicación. Escribime por WhatsApp y te la paso." }, 500);
+  const desc = C.descuento(p);
+  const fila = {
+    token: process.env.CONSULTAS_TOKEN || "",
+    fecha: new Date().toLocaleString("es-AR", { timeZone: "America/Argentina/Cordoba" }),
+    nombre, whatsapp: "+" + wa, whatsappEscrito: waRaw, codigo: p.id.toUpperCase(), propiedad: p.titulo, barrio: p.barrio, tipo: TIPOS[p.tipo] || p.tipo,
+    precio: p.precio, descuento: desc != null ? Math.round(desc) + "%" : "", ficha: SITE + C.propPath(p), original: url,
+    origen: [b.pagina, b.referrer && "desde " + String(b.referrer).slice(0, 200), b.utm && Object.keys(b.utm).length ? JSON.stringify(b.utm).slice(0, 300) : ""].filter(Boolean).join(" · "),
+  };
+  console.log("CONSULTA " + JSON.stringify({ ...fila, token: undefined }));
+  const dest = process.env.CONSULTAS_URL;
+  if (dest) {
+    try {
+      const r = await fetch(dest, { method: "POST", headers: { "content-type": "text/plain;charset=utf-8" }, body: JSON.stringify(fila), redirect: "follow", signal: AbortSignal.timeout(7000) });
+      if (!r.ok) console.error("CONSULTA planilla HTTP " + r.status);
+    } catch (e) { console.error("CONSULTA planilla", e.message); }
+  } else console.error("CONSULTA sin CONSULTAS_URL: la consulta quedó solo en el log");
+  return resp({ ok: true, url });
+}
+export async function POST(request) {
+  const u = new URL(request.url);
+  const p = u.searchParams.get("p") ?? u.pathname.replace(/^\/api\/render\/?/, "");
+  if (p === "consulta") return consulta(request);
+  return new Response("Método no permitido", { status: 405 });
+}

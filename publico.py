@@ -1,4 +1,4 @@
-import hashlib, json, re, sys
+import hashlib, json, os, re, subprocess, sys
 from datetime import date
 
 # Reglas de publicación (nov. 2026): solo 10 barrios, vencimiento a 45 días y dudosas al panel. Sin tope en el sitio (desde el 02/12/2026).
@@ -29,8 +29,21 @@ def zona(p, centros):
         return {"lat": round(lat, 4), "lng": round(lng, 4), "r": ZONA_R}
     c = centros.get(p.get("barrio"))
     return {"lat": round(c[0], 4), "lng": round(c[1], 4), "r": 900} if c else None
+CLAVE_ENLACES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "clave-enlaces.pub.pem")
+def cifrar_enlace(url):
+    """Cifra el link del aviso con la clave pública del repo (RSA-OAEP SHA-256). Solo la función del sitio,
+    con la clave privada guardada en Vercel, lo puede leer, y lo entrega después de que la persona deja sus datos."""
+    if not url or not os.path.exists(CLAVE_ENLACES): return None
+    try:
+        r = subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", CLAVE_ENLACES, "-pkeyopt", "rsa_padding_mode:oaep",
+                            "-pkeyopt", "rsa_oaep_md:sha256", "-pkeyopt", "rsa_mgf1_md:sha256"], input=url.encode("utf-8"), capture_output=True, check=True)
+        return r.stdout.hex()  # hex: no puede formar "http" ni nombres de portales
+    except Exception:
+        return None
 def publico_ext(p, centros):
     q = publico(p)
+    e = cifrar_enlace((p.get("url") or "").split("#")[0])
+    if e: q["enlace"] = e
     if p.get("m2Calculo") and p.get("m2Calculo") != p.get("m2"): q["m2Calculo"] = p["m2Calculo"]
     if p.get("precioInicial") and p.get("precio") and p["precioInicial"] > p["precio"]: q["precioInicial"] = p["precioInicial"]
     if p.get("fechaPrimeraVez") and p.get("fechaPrimeraVez") != p.get("alta"): q["fechaPrimeraVez"] = p["fechaPrimeraVez"]
