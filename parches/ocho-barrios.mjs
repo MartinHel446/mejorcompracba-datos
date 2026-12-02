@@ -1,6 +1,6 @@
 // Parche que se aplica en el build de Vercel (lo ejecuta build.sh) sobre los archivos de código del sitio.
 // Deja el sitio con 10 barrios (suma Alto Alberdi y saca Observatorio, Providencia y San Martín),
-// suma una pregunta frecuente que explica las reglas de publicación (10 barrios, 45 días, tope de 100),
+// suma una pregunta frecuente que explica las reglas de publicación (10 barrios, 45 días, sin tope),
 // cambia "de lunes a viernes" por "todos los días" y ajusta el texto de la portada.
 // Si algún reemplazo no encuentra exactamente el texto esperado, el build falla y producción no cambia.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -36,8 +36,8 @@ patch("lib/content.mjs", '"Alto Alberdi":', [
   ["La lista se revisa de lunes a viernes antes de las 7:30", "La lista se revisa todos los días antes de las 7:30"],
   ['  add("¿Qué significa «Verificada por Martín»?", [',
    '  add("¿Cada cuánto se actualiza la lista y por qué algunas propiedades dejan de aparecer?", [\n' +
-   '    esc("La lista se actualiza todos los días a la mañana. Para que sea fácil de recorrer, muestro como máximo 100 oportunidades, en los diez mejores barrios para invertir en Córdoba: ' + LISTA + '."),\n' +
-   '    esc("Cada propiedad se muestra hasta 45 días desde que la publico, salvo las que verifiqué en persona. Si hay más de 100 que cumplen el criterio, quedan las de mejor combinación de descuento, rentabilidad estimada y novedad. Las que tienen un dato que parece un error de carga (un descuento mayor al 50% o una rentabilidad bruta estimada mayor al 15%) no se publican hasta que las reviso."),\n' +
+   '    esc("La lista se actualiza todos los días a la mañana. Muestro todas las oportunidades que cumplen el criterio, en los diez mejores barrios para invertir en Córdoba: ' + LISTA + '."),\n' +
+   '    esc("Cada propiedad se muestra hasta 45 días desde que la publico, salvo las que verifiqué en persona. Las que tienen un dato que parece un error de carga (un descuento mayor al 50% o una rentabilidad bruta estimada mayor al 15%) no se publican hasta que las reviso."),\n' +
    '    esc("Que una propiedad deje de aparecer no siempre significa que se vendió: si te interesó alguna, escribime con su código y te cuento cómo sigue."),\n' +
    '  ]);\n' +
    '  add("¿Qué significa «Verificada por Martín»?", ['],

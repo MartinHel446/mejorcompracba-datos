@@ -1,10 +1,10 @@
 import hashlib, json, re, sys
 from datetime import date
 
-# Reglas de publicación (nov. 2026): solo 10 barrios, vencimiento a 45 días, dudosas al panel y tope de 100 (dic. 2026).
+# Reglas de publicación (nov. 2026): solo 10 barrios, vencimiento a 45 días y dudosas al panel. Sin tope en el sitio (desde el 02/12/2026).
 BARRIOS_SITIO = ["Nueva Córdoba", "General Paz", "Centro", "Güemes", "Alberdi", "Alto Alberdi", "Cofico", "Alta Córdoba", "Manantiales", "Docta"]
 DIAS_VENCE = 45
-TOPE = 100
+TOPE = None           # None = sin tope: entran todas las que cumplen
 DESC_DUDOSO = -50      # descuento más fuerte que esto: a revisar
 RENTA_DUDOSA = 15      # renta bruta estimada mayor a esto: a revisar
 NETO = 0.8367
@@ -64,7 +64,7 @@ def estados(props, tc, hoy):
         cand.append(p)
     fijas = [p for p in cand if fija(p)]
     resto = sorted([p for p in cand if not fija(p)], key=lambda p: -puntaje(p, tc, hoy))
-    lugar = max(0, TOPE - len(fijas))
+    lugar = len(resto) if TOPE is None else max(0, TOPE - len(fijas))
     for p in fijas + resto[:lugar]: est[p["id"]] = "sitio"
     for p in resto[lugar:]: est[p["id"]] = "espera"
     return est

@@ -143,7 +143,7 @@ function offerSection() {
       <p>Si sos dueño, colega o inmobiliaria y tenés una propiedad que es una oportunidad real, mandámela. La analizo con el mismo método que uso para todo el sitio y, si cumple, la publico acá para inversores.</p>
       <ul>
         <li>Está en Córdoba Capital.</li>
-        <li>Su precio por m² está <b>20% o más por debajo</b> del de su barrio, o se vende con inquilino y una renta por encima de la típica de la zona.</li>
+        <li>Su precio por m² está <b>30% o más por debajo</b> del de su barrio, o su renta neta estimada supera el <b>7% anual</b>.</li>
         <li>Tiene la documentación en regla para escriturar.</li>
       </ul>
       <p class="k">No todas entran: primero la analizo y, si hace falta, la visito. Si no califica, te lo digo y te explico por qué.</p>
@@ -286,7 +286,7 @@ function home(d, ctx, q) {
       ${eyebrow(ctx)}
       <h1>Mismo barrio. <em>Mejor precio.</em></h1>
       <p class="lead">Oportunidades por debajo del precio de su barrio</p>
-      <p class="method">Cada mañana reviso los portales en los mejores barrios para invertir en Córdoba y te muestro solo lo que está <em>20% o más por debajo</em> de la mediana de su zona, con la rentabilidad que puede dar en alquiler.</p>
+      <p class="method">Cada mañana reviso los portales en los mejores barrios para invertir en Córdoba y te muestro solo lo que está <em>30% o más por debajo</em> de la mediana de su zona o rinde más de un 7% neto anual en alquiler.</p>
       ${statsHTML(all)}
       <a class="how-link" href="/metodologia">¿Cómo elijo las propiedades y contra qué las comparo? →</a>
     </div>
@@ -314,7 +314,7 @@ function home(d, ctx, q) {
   <section class="method-sec" id="metodologia" aria-labelledby="h-met">
     <div class="section-h"><h2 id="h-met">Cómo elijo las propiedades</h2></div>
     <div class="method-teaser">
-      <p>Todos los días, antes de las 7:30, reviso los avisos de venta de los 10 mejores barrios para invertir en Córdoba Capital y comparo el precio por m² de cada uno con la mediana de propiedades parecidas del mismo barrio. Solo entran las que están 20% o más por debajo, o las que se venden alquiladas con una renta claramente mayor a la típica de la zona.</p>
+      <p>Todos los días, antes de las 7:30, reviso los avisos de venta de los 10 mejores barrios para invertir en Córdoba Capital y comparo el precio por m² de cada uno con la mediana de propiedades parecidas del mismo barrio. Solo entran las que están 30% o más por debajo, o las que tienen una renta neta estimada mayor al 7% anual.</p>
       <p>La lista arranca ordenada por mayor descuento y podés cambiarla a rentabilidad, precio o más nuevas. La rentabilidad que ves en cada tarjeta es neta estimada: alquiler anual en dólares al MEP del día, menos 1 mes de vacancia y 8% de administración, dividido por el precio.</p>
       <div class="links"><a href="/metodologia">Ver la metodología completa y las fuentes</a><a href="/metodologia#preguntas-frecuentes">Preguntas frecuentes</a></div>
     </div>
@@ -562,7 +562,7 @@ function metodologia(d, ctx) {
       <div class="m-item">
         <h2 class="h3">Qué tiene que cumplir</h2>
         <ul>
-          <li>Estar <b>20% o más por debajo</b> de su referencia, o ser una oportunidad clara de renta: se vende alquilada o tiene renta múltiple, con rentabilidad bien por encima de la típica del barrio.</li>
+          <li>Estar <b>30% o más por debajo</b> de su referencia, o tener una <b>renta neta estimada mayor al 7% anual</b> (con el alquiler real si se vende alquilada, o con el alquiler estimado del barrio).</li>
           <li>Tener precio y superficie publicados, y estar en Córdoba Capital.</li>
           <li>Se descartan cocheras, fondos de comercio, avisos duplicados y errores de carga.</li>
         </ul>
