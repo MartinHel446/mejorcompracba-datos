@@ -273,7 +273,9 @@ ${data ? `<script type="application/json" id="mcc-data">${json(data)}</script>\n
 </html>`;
 }
 
-const pageData = (ctx, list, page) => ({ tc: ctx.tc, hoyISO: ctx.hoyISO, page, items: list });
+// El link cifrado (enlace) solo lo usa el servidor: no viaja en los datos de la página.
+const sinEnlace = ({ enlace, ...p }) => p;
+const pageData = (ctx, list, page) => ({ tc: ctx.tc, hoyISO: ctx.hoyISO, page, items: list.map(sinEnlace) });
 
 // ---------- Páginas ----------
 function home(d, ctx, q) {
