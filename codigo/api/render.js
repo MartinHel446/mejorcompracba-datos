@@ -942,7 +942,7 @@ async function consulta(request) {
   const desc = C.descuento(p);
   const fila = {
     token: process.env.CONSULTAS_TOKEN || "",
-    fecha: new Date().toLocaleString("es-AR", { timeZone: "America/Argentina/Cordoba" }),
+    fecha: new Date().toLocaleString("es-AR", { timeZone: "America/Argentina/Cordoba", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).replace(",", ""),
     nombre, whatsapp: "+" + wa, whatsappEscrito: waRaw, codigo: p.id.toUpperCase(), propiedad: p.titulo, barrio: p.barrio, tipo: TIPOS[p.tipo] || p.tipo,
     precio: p.precio, descuento: desc != null ? Math.round(desc) + "%" : "", ficha: SITE + C.propPath(p), original: url,
     origen: [b.pagina, b.referrer && "desde " + String(b.referrer).slice(0, 200), b.utm && Object.keys(b.utm).length ? JSON.stringify(b.utm).slice(0, 300) : ""].filter(Boolean).join(" · "),
