@@ -1,31 +1,31 @@
 {
- "actualizado": "2026-12-07",
+ "actualizado": "2026-12-14",
  "fuentes": {
   "ventaDeptos": "Mudafy, monitor inmobiliario, dic. 2026 (mediana del m² publicado de departamentos en venta; barrios con 20 avisos o más)",
   "ventaGeneral": "Índice Roomix, nov. 2026 (m² de venta de todas las propiedades)",
   "renta": "Índice Zonaprop Córdoba, mar. 2026 (rentabilidad bruta anual de departamentos: alquiler anual / precio de venta)"
  },
  "ciudad": {
-  "ventaDeptos": 1506,
+  "ventaDeptos": 1521,
   "renta": 7.8
  },
  "barrios": [
   {
    "barrio": "Alberdi",
-   "ventaDeptos": 1153,
-   "ventaGeneral": 1161,
+   "ventaDeptos": 1146,
+   "ventaGeneral": 1143,
    "renta": 8.2
   },
   {
    "barrio": "Alta Córdoba",
-   "ventaDeptos": 1291,
-   "ventaGeneral": 1043,
+   "ventaDeptos": 1284,
+   "ventaGeneral": 1077,
    "renta": 7.5
   },
   {
    "barrio": "Alto Alberdi",
-   "ventaDeptos": 1254,
-   "ventaGeneral": 1200,
+   "ventaDeptos": 1229,
+   "ventaGeneral": 1184,
    "renta": 7.8
   },
   {
@@ -36,37 +36,37 @@
   },
   {
    "barrio": "Alto Villasol",
-   "ventaDeptos": 1571,
+   "ventaDeptos": 1578,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Altos de General Paz",
    "ventaDeptos": null,
-   "ventaGeneral": 923,
+   "ventaGeneral": 1089,
    "renta": null
   },
   {
    "barrio": "Argentina",
-   "ventaDeptos": 1618,
+   "ventaDeptos": 1584,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Argüello",
-   "ventaDeptos": 1661,
-   "ventaGeneral": 1186,
+   "ventaDeptos": 1689,
+   "ventaGeneral": 1300,
    "renta": 5.1
   },
   {
    "barrio": "Avenida",
-   "ventaDeptos": 1920,
+   "ventaDeptos": 1907,
    "ventaGeneral": null,
    "renta": 7.4
   },
   {
    "barrio": "Balcones del Chateau",
-   "ventaDeptos": 1477,
+   "ventaDeptos": 2083,
    "ventaGeneral": null,
    "renta": null
   },
@@ -78,7 +78,7 @@
   },
   {
    "barrio": "Caseros",
-   "ventaDeptos": 1124,
+   "ventaDeptos": 1123,
    "ventaGeneral": null,
    "renta": null
   },
@@ -90,20 +90,20 @@
   },
   {
    "barrio": "Centro",
-   "ventaDeptos": 1192,
-   "ventaGeneral": 1209,
+   "ventaDeptos": 1193,
+   "ventaGeneral": 1227,
    "renta": 8.5
   },
   {
    "barrio": "Cerro Chico",
-   "ventaDeptos": 2343,
+   "ventaDeptos": null,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Cerro de las Rosas",
-   "ventaDeptos": 2351,
-   "ventaGeneral": 688,
+   "ventaDeptos": 2341,
+   "ventaGeneral": 682,
    "renta": 5.9
   },
   {
@@ -114,19 +114,19 @@
   },
   {
    "barrio": "Chateau Carreras",
-   "ventaDeptos": 2538,
+   "ventaDeptos": 2551,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Cofico",
-   "ventaDeptos": 1369,
-   "ventaGeneral": 1364,
+   "ventaDeptos": 1339,
+   "ventaGeneral": 1341,
    "renta": null
   },
   {
    "barrio": "Colinas de Manantiales",
-   "ventaDeptos": 1215,
+   "ventaDeptos": 1213,
    "ventaGeneral": null,
    "renta": null
   },
@@ -138,7 +138,7 @@
   },
   {
    "barrio": "Crisol Norte",
-   "ventaDeptos": 1375,
+   "ventaDeptos": 1354,
    "ventaGeneral": null,
    "renta": 7.6
   },
@@ -162,7 +162,7 @@
   },
   {
    "barrio": "Escobar",
-   "ventaDeptos": 2108,
+   "ventaDeptos": 2052,
    "ventaGeneral": null,
    "renta": 6.0
   },
@@ -174,14 +174,14 @@
   },
   {
    "barrio": "General Paz",
-   "ventaDeptos": 1855,
-   "ventaGeneral": 1714,
+   "ventaDeptos": 1856,
+   "ventaGeneral": 1733,
    "renta": 6.4
   },
   {
    "barrio": "General Pueyrredón",
-   "ventaDeptos": 1259,
-   "ventaGeneral": 977,
+   "ventaDeptos": 1242,
+   "ventaGeneral": 906,
    "renta": 7.2
   },
   {
@@ -192,8 +192,8 @@
   },
   {
    "barrio": "Güemes",
-   "ventaDeptos": 1573,
-   "ventaGeneral": 1400,
+   "ventaDeptos": 1583,
+   "ventaGeneral": 1386,
    "renta": 7.1
   },
   {
@@ -204,14 +204,14 @@
   },
   {
    "barrio": "Jardín Claret",
-   "ventaDeptos": 2008,
+   "ventaDeptos": 1844,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Juniors",
-   "ventaDeptos": 1466,
-   "ventaGeneral": 873,
+   "ventaDeptos": 1500,
+   "ventaGeneral": 792,
    "renta": 7.2
   },
   {
@@ -222,38 +222,38 @@
   },
   {
    "barrio": "Las Flores",
-   "ventaDeptos": 1957,
+   "ventaDeptos": 2036,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Las Palmas",
-   "ventaDeptos": 867,
+   "ventaDeptos": 850,
    "ventaGeneral": null,
    "renta": 11.2
   },
   {
    "barrio": "Las Rosas",
-   "ventaDeptos": 1940,
+   "ventaDeptos": 1942,
    "ventaGeneral": null,
    "renta": 5.8
   },
   {
    "barrio": "Lomas del Chateau",
-   "ventaDeptos": 1010,
+   "ventaDeptos": 1028,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Los Boulevares",
-   "ventaDeptos": 1333,
-   "ventaGeneral": 508,
+   "ventaDeptos": 1400,
+   "ventaGeneral": 515,
    "renta": 4.2
   },
   {
    "barrio": "Manantiales",
    "ventaDeptos": 1500,
-   "ventaGeneral": 1222,
+   "ventaGeneral": 1246,
    "renta": null
   },
   {
@@ -277,24 +277,24 @@
   {
    "barrio": "Nobu Town",
    "ventaDeptos": null,
-   "ventaGeneral": 972,
+   "ventaGeneral": 1000,
    "renta": null
   },
   {
    "barrio": "Nueva Córdoba",
-   "ventaDeptos": 2044,
-   "ventaGeneral": 1950,
+   "ventaDeptos": 2065,
+   "ventaGeneral": 1939,
    "renta": 6.8
   },
   {
    "barrio": "Obrero",
-   "ventaDeptos": 1537,
+   "ventaDeptos": 1627,
    "ventaGeneral": null,
    "renta": 7.4
   },
   {
    "barrio": "Observatorio",
-   "ventaDeptos": 1215,
+   "ventaDeptos": 1222,
    "ventaGeneral": 1125,
    "renta": 7.7
   },
@@ -336,20 +336,20 @@
   },
   {
    "barrio": "Providencia",
-   "ventaDeptos": 1088,
+   "ventaDeptos": 1123,
    "ventaGeneral": null,
    "renta": 8.3
   },
   {
    "barrio": "Quebrada de Manantiales",
-   "ventaDeptos": 1308,
+   "ventaDeptos": 1316,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Quebrada de las Rosas",
-   "ventaDeptos": 1157,
-   "ventaGeneral": 574,
+   "ventaDeptos": null,
+   "ventaGeneral": 596,
    "renta": 6.3
   },
   {
@@ -378,8 +378,8 @@
   },
   {
    "barrio": "San Martín",
-   "ventaDeptos": 975,
-   "ventaGeneral": 889,
+   "ventaDeptos": 971,
+   "ventaGeneral": 857,
    "renta": 7.4
   },
   {
@@ -391,12 +391,12 @@
   {
    "barrio": "San Salvador",
    "ventaDeptos": null,
-   "ventaGeneral": 741,
+   "ventaGeneral": 750,
    "renta": null
   },
   {
    "barrio": "San Vicente",
-   "ventaDeptos": 620,
+   "ventaDeptos": 627,
    "ventaGeneral": 458,
    "renta": 10.7
   },
@@ -408,7 +408,7 @@
   },
   {
    "barrio": "Solares de Manantiales",
-   "ventaDeptos": 1261,
+   "ventaDeptos": 1266,
    "ventaGeneral": null,
    "renta": null
   },
@@ -420,14 +420,14 @@
   },
   {
    "barrio": "Urca",
-   "ventaDeptos": 2010,
+   "ventaDeptos": 2023,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Valle Escondido",
    "ventaDeptos": null,
-   "ventaGeneral": 2556,
+   "ventaGeneral": 2500,
    "renta": 4.8
   },
   {
@@ -438,8 +438,8 @@
   },
   {
    "barrio": "Villa Belgrano",
-   "ventaDeptos": 2317,
-   "ventaGeneral": 1966,
+   "ventaDeptos": 2313,
+   "ventaGeneral": 1981,
    "renta": null
   },
   {
@@ -462,14 +462,14 @@
   },
   {
    "barrio": "Villa Sol",
-   "ventaDeptos": 1577,
+   "ventaDeptos": 1575,
    "ventaGeneral": null,
    "renta": null
   },
   {
    "barrio": "Villa Warcalde",
    "ventaDeptos": null,
-   "ventaGeneral": 717,
+   "ventaGeneral": 709,
    "renta": null
   },
   {
